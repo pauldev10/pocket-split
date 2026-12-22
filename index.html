@@ -1,0 +1,1095 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  />
+  <meta name="apple-mobile-web-app-capable" content="yes" /><link
+    rel="manifest"
+    href="manifest.webmanifest"
+  /><link rel="apple-touch-icon" href="icon.png" /><title>Pocket Split</title>
+  <style>
+    @font-face {
+      font-family: M;
+      src: url(manrope.woff2);
+      font-weight: 200 800;
+    }
+    :root {
+      --bg: #f8f6f1;
+      --card: #fff;
+      --ink: #181b2e;
+      --mute: #5d6072;
+      --in: #3f46b8;
+      --am: #8a5300;
+      --co: #b3362b;
+      --line: #e4e0d6;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font:
+        16px/1.45 M,
+        system-ui;
+      font-variant-numeric: tabular-nums;
+      padding: env(safe-area-inset-top) 16px
+        calc(150px + env(safe-area-inset-bottom));
+    }
+    h1 {
+      font-size: 46px;
+      margin: 0;
+      letter-spacing: -0.03em;
+    }
+    h2 {
+      font-size: 18px;
+      margin: 24px 0 8px;
+    }
+    small {
+      color: var(--mute);
+      display: block;
+    }
+    .c {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 12px 14px;
+      margin: 8px 0;
+    }
+    .r {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      min-height: 44px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--ink);
+      padding: 8px 12px;
+      max-width: 100%;
+    }
+    .p {
+      background: var(--in);
+      color: #fff;
+      border: 0;
+      font-weight: 700;
+    }
+    .over {
+      color: var(--co);
+      font-weight: 700;
+    }
+    .warn {
+      color: var(--am);
+    }
+    progress {
+      width: 100%;
+      height: 8px;
+      accent-color: var(--in);
+    }
+    nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--bg);
+      border-top: 1px solid var(--line);
+      padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    nav .p {
+      grid-column: 1/-1;
+      min-height: 52px;
+    }
+    dialog {
+      border: 0;
+      border-radius: 24px 24px 0 0;
+      margin: auto auto 0;
+      width: 100%;
+      max-width: 480px;
+      background: var(--bg);
+      color: var(--ink);
+      max-height: 92vh;
+      padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+    }
+    .g {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin: 8px 0;
+    }
+    label {
+      display: block;
+      margin: 8px 0;
+    }
+    #t {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: calc(140px + env(safe-area-inset-bottom));
+      background: var(--ink);
+      color: var(--bg);
+    }
+    [hidden] {
+      display: none !important;
+    }
+    body,
+    nav,
+    #t {
+      max-width: 520px;
+      margin: auto;
+    }
+    body {
+      padding-bottom: calc(84px + env(safe-area-inset-bottom));
+    }
+    button,
+    [data-a] {
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    nav button {
+      padding: 4px;
+      background: none;
+      border: 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--mute);
+    }
+    nav .active,
+    .pay button {
+      color: white;
+      background: var(--in);
+    }
+    header {
+      padding: 14px 0;
+      font-size: 18px;
+      letter-spacing: -0.5px;
+    }
+    header strong {
+      color: var(--in);
+    }
+    .balance {
+      width: 100%;
+      background: #222650;
+      color: white;
+      border: none;
+      padding: 12px 16px;
+      font-size: 13px;
+    }
+    .balance b {
+      font-size: 18px;
+    }
+    .amount {
+      text-align: center;
+      padding: clamp(8px, 2vh, 24px) 0;
+    }
+    .amount strong {
+      font-size: clamp(32px, 10vw, 48px);
+      letter-spacing: -1.5px;
+    }
+    .keys button {
+      font-size: 23px;
+      font-weight: 650;
+      height: clamp(44px, 7vh, 66px);
+      padding: 0;
+    }
+    .keys button:last-child,
+    .keys button:nth-child(10) {
+      background: #eceaf9;
+      color: var(--in);
+    }
+    h3 {
+      font-size: 14px;
+      margin: 14px 0 6px;
+      color: var(--mute);
+    }
+    .chips button,
+    .pay button {
+      font-size: 14px;
+      font-weight: 700;
+      padding: 6px 3px;
+      overflow-wrap: anywhere;
+      min-height: 48px;
+    }
+    .chips button {
+      background: #e7e6fb;
+      color: #323694;
+      border: none;
+    }
+    button:active {
+      filter: brightness(0.86);
+    }
+    #t {
+      bottom: calc(66px + env(safe-area-inset-bottom));
+      padding: 6px 10px;
+      font-size: 14px;
+    }
+    .r > *,
+    .g > * {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .c .r {
+      flex-wrap: wrap;
+    }
+    @media (max-height: 700px) {
+      header {
+        padding: 6px 0;
+      }
+      .amount {
+        padding: 4px 0;
+      }
+      .amount strong {
+        font-size: 32px;
+      }
+      .keys button {
+        height: 44px;
+      }
+    }
+    :root {
+      --bg: #f4f6f3;
+      --ink: #18362f;
+      --in: #116452;
+      --mute: #63746e;
+      --line: #e0e7e2;
+    }
+    body {
+      font-size: 15px;
+      font-weight: 450;
+      padding-top: 6px;
+    }
+    button,
+    input,
+    select {
+      font-size: 15px;
+      border-radius: 12px;
+    }
+    b,
+    strong,
+    h1,
+    h2,
+    h3,
+    button,
+    .p,
+    nav button,
+    .keys button,
+    .chips button,
+    .pay button,
+    header strong {
+      font-weight: 650;
+    }
+    small,
+    footer {
+      font-size: 12px;
+      font-weight: 450;
+    }
+    header strong,
+    .primary,
+    header i,
+    .shortcut i {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      justify-content: center;
+    }
+    header strong {
+      color: var(--ink);
+      font-size: 19px;
+    }
+    header i {
+      height: 23px;
+      width: 23px;
+      border-radius: 50%;
+      background: linear-gradient(
+        130deg,
+        #146653 47%,
+        transparent 48% 54%,
+        #7baf82 55%
+      );
+    }
+    .hero {
+      border-radius: 24px;
+      background:
+        radial-gradient(ellipse at 110% -60%, #529980, transparent 68%), #103f35;
+      color: white;
+      padding: 20px;
+    }
+    .balance {
+      display: block;
+      text-align: left;
+      background: none;
+      border: none;
+      padding: 0;
+      color: #d3e7dd;
+      font-weight: 450;
+    }
+    .balance strong {
+      display: block;
+      color: white;
+      font-size: 39px;
+      letter-spacing: -1.6px;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      margin: 14px 0 20px;
+      font-size: 12px;
+      color: #c3dacf;
+    }
+    .stats b {
+      display: block;
+      color: white;
+      font-size: 15px;
+    }
+    .primary {
+      background: #cef29f;
+      color: #153c2e;
+      border: none;
+      width: 100%;
+      min-height: 48px;
+    }
+    .heading {
+      margin-top: 14px;
+    }
+    .heading h2,
+    h2 {
+      font-size: 17px;
+      letter-spacing: -0.4px;
+    }
+    .heading h2 {
+      margin: 0;
+    }
+    .heading button,
+    dialog .r button {
+      background: none;
+      border: none;
+      color: var(--in);
+      padding: 0 4px;
+      font-size: 13px;
+    }
+    .rows {
+      background: white;
+      border-radius: 19px;
+      padding: 0 14px;
+      border: 1px solid var(--line);
+    }
+    .shortcut {
+      display: grid;
+      grid-template-columns: 38px 1fr auto 20px;
+      gap: 10px;
+      align-items: center;
+      text-align: left;
+      border: none;
+      width: 100%;
+      padding: 12px 0;
+      border-radius: 0;
+    }
+    .shortcut + .shortcut {
+      border-top: 1px solid var(--line);
+    }
+    .shortcut i {
+      background: #e7f2eb;
+      border-radius: 13px;
+      height: 38px;
+      color: var(--in);
+    }
+    .shortcut:disabled {
+      color: var(--mute);
+    }
+    footer {
+      text-align: center;
+      margin: 22px;
+      color: var(--mute);
+    }
+    nav {
+      background: white;
+      border-radius: 20px 20px 0 0;
+    }
+    nav button {
+      display: grid;
+      justify-items: center;
+      gap: 3px;
+      font-size: 12px;
+    }
+    nav .active,
+    .chips button,
+    .pay button {
+      color: var(--in);
+      background: #e5f2ea;
+    }
+    dialog {
+      padding: 18px;
+      background: var(--bg);
+      max-height: 96dvh;
+    }
+    dialog::backdrop {
+      background: #08241e70;
+    }
+    .switch {
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      background: #e3ebe6;
+      border-radius: 14px;
+    }
+    .switch button {
+      flex: 1;
+      background: none;
+      border: none;
+    }
+    .switch .on,
+    .switch button[data-a^="pick"] {
+      background: white;
+      color: var(--in);
+    }
+    #amount {
+      display: block;
+      width: 100%;
+      font-size: 36px;
+      border: none;
+      background: none;
+      letter-spacing: -1px;
+    }
+    .keys button,
+    .keys button:last-child,
+    .keys button:nth-child(10) {
+      background: white;
+      color: var(--ink);
+      height: clamp(44px, 7vh, 56px);
+      border: none;
+    }
+    .list {
+      max-height: 46vh;
+      overflow: auto;
+      margin: 10px 0;
+    }
+    .list button,
+    #search {
+      width: 100%;
+      text-align: left;
+    }
+    #hint {
+      color: var(--co);
+    }
+    #t {
+      bottom: calc(82px + env(safe-area-inset-bottom));
+    }
+    label select,
+    label input:not([type="checkbox"]) {
+      display: block;
+      width: 100%;
+      margin-top: 5px;
+    }
+    #v > label {
+      font-size: 14px;
+    }
+    #v > h2 {
+      margin-top: 22px;
+    }
+    #v > button {
+      margin: 4px 0;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    .hero,
+    .summary {
+      padding: 16px;
+      border-radius: 20px;
+    }
+    .summary {
+      background: #103f35;
+      color: white;
+    }
+    .stats {
+      margin: 10px 0 15px;
+      gap: 5px;
+    }
+    .summary .stats {
+      margin-bottom: 0;
+    }
+    .balance strong {
+      font-size: 35px;
+    }
+    .primary {
+      min-height: 44px;
+    }
+    .heading {
+      margin: 6px 0 0;
+    }
+    .rows,
+    .tiles,
+    .chips,
+    .list {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      background: none;
+      border: none;
+      padding: 0;
+    }
+    .shortcut,
+    .shortcut + .shortcut,
+    .tile {
+      display: flex;
+      flex-direction: column;
+      align-items: start;
+      justify-content: space-between;
+      aspect-ratio: 1;
+      width: 100%;
+      gap: 1px;
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      padding: 10px;
+      font-size: 13px;
+      line-height: 1.2;
+    }
+    .shortcut .r {
+      width: 100%;
+      color: var(--in);
+      margin-bottom: 4px;
+    }
+    .shortcut .r svg:last-child {
+      width: 16px;
+    }
+    .shortcut:disabled {
+      background: #e6f1e9;
+    }
+    .shortcut b {
+      font-size: 16px;
+      letter-spacing: -0.4px;
+    }
+    .shortcut small {
+      font-size: 10px;
+    }
+    .txn {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      background: white;
+      gap: 3px;
+      text-align: left;
+      font-size: 14px;
+      padding: 11px;
+      margin: 0 0 6px;
+    }
+    .txn :nth-child(even) {
+      text-align: right;
+    }
+    .txn small {
+      font-size: 11px;
+      overflow-wrap: anywhere;
+    }
+    .credit {
+      color: var(--in);
+    }
+    .page strong {
+      font-size: 21px;
+    }
+    .page input {
+      width: 155px;
+      font-size: 13px;
+    }
+    .tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .tile {
+      align-items: center;
+      font-size: 14px;
+      padding: 9px;
+      --tone: #258364;
+    }
+    .tile.excess {
+      --tone: #bc573a;
+    }
+    .dial {
+      background: conic-gradient(var(--tone) var(--pct), #e9efea 0);
+      border-radius: 50%;
+      padding: 6px;
+      width: 74%;
+      aspect-ratio: 1;
+    }
+    .dial div {
+      background: white;
+      border-radius: 50%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .dial small {
+      font-size: 10px;
+    }
+    .dial b {
+      font-size: clamp(13px, 4vw, 18px);
+      letter-spacing: -0.5px;
+    }
+    details,
+    .manage {
+      background: white;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      margin: 8px 0;
+    }
+    summary,
+    .manage {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      padding: 15px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    summary::-webkit-details-marker {
+      display: none;
+    }
+    summary svg,
+    .manage svg {
+      color: var(--in);
+    }
+    summary svg:last-child,
+    .manage svg:last-child {
+      margin-left: auto;
+      width: 17px;
+    }
+    details[open] summary svg:last-child {
+      transform: rotate(90deg);
+    }
+    .fields {
+      padding: 0 14px 14px;
+      font-size: 14px;
+    }
+    .fields button {
+      margin: 4px 0;
+    }
+    details .c {
+      border: none;
+      padding-top: 0;
+    }
+    dialog {
+      padding: 10px 15px 16px;
+    }
+    dialog .heading {
+      margin: 0;
+    }
+    dialog .heading h3 {
+      margin: 0;
+    }
+    .chips,
+    .list {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 0;
+    }
+    .chips button,
+    .list button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+      padding: 3px;
+      aspect-ratio: 1;
+      width: 100%;
+      text-align: center;
+      line-height: 1.15;
+      overflow-wrap: anywhere;
+    }
+    .list {
+      margin-top: 10px;
+      max-height: 55vh;
+    }
+    #amount {
+      font-size: 34px;
+      padding: 3px 0;
+    }
+    .keys button {
+      display: grid;
+      place-items: center;
+      font-size: 21px;
+      height: clamp(44px, 6.7vh, 55px);
+    }
+    .keys svg {
+      width: 25px;
+      height: 25px;
+    }
+    #t {
+      pointer-events: none;
+    }
+    #t button {
+      pointer-events: auto;
+    }
+    @media (max-width: 355px) {
+      .shortcut {
+        padding: 7px;
+      }
+      .shortcut b {
+        font-size: 14px;
+      }
+      .dial {
+        width: 80%;
+      }
+      .dial small {
+        font-size: 9px;
+      }
+      .chips button,
+      .list button {
+        font-size: 11px;
+      }
+      .txn small {
+        font-size: 10px;
+      }
+    }
+    .heading + h2 {
+      margin-top: 4px;
+    }
+    .summary + .heading {
+      margin: 2px 0;
+    }
+    .tile small {
+      font-size: 11px;
+    }
+    .dial small {
+      font-size: 10px;
+    }
+    @media (min-width: 370px) {
+      .tiles {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .tile {
+        padding: 7px 3px;
+        font-size: 12px;
+        aspect-ratio: auto;
+        gap: 4px;
+      }
+      .dial {
+        width: 92%;
+        max-width: 116px;
+        padding: 5px;
+      }
+      .dial b {
+        font-size: 14px;
+      }
+      .dial small {
+        font-size: 9px;
+      }
+      .tile > small {
+        font-size: 10px;
+      }
+    }
+    .actions {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 8px;
+    }
+    .actions button {
+      padding: 5px;
+      font-size: 14px;
+    }
+    .actions button + button {
+      color: white;
+      background: #ffffff12;
+      border-color: #ffffff55;
+    }
+    .editMain,
+    .budgetLine {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      margin: 8px 0;
+      text-align: left;
+    }
+    .editMain {
+      background: var(--in);
+      color: white;
+      justify-content: space-between;
+      padding: 10px 15px;
+    }
+    .budgetLine b {
+      margin-left: auto;
+      white-space: nowrap;
+      color: var(--in);
+    }
+    .budgetLine span {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .budgetLine svg {
+      flex-shrink: 0;
+      width: 17px;
+    }
+    .amountLine {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #amount {
+      width: auto;
+      min-width: 40%;
+      font-size: 29px;
+      overflow-wrap: anywhere;
+    }
+    .calcResult {
+      background: #e0f0e6;
+      color: var(--in);
+      padding: 9px;
+      text-align: center;
+      border-radius: 12px;
+      font-weight: 650;
+      font-size: 14px;
+    }
+    #error {
+      color: #b3362b;
+    }
+    #rules button {
+      font-size: 13px;
+      padding: 2px;
+    }
+    .tile .dial small {
+      font-size: 11px;
+    }
+    .tile > small {
+      font-size: 12px;
+      color: var(--tone);
+    }
+    .tile .dial b {
+      font-size: clamp(14px, 4vw, 18px);
+    }
+    .tile {
+      gap: 6px;
+      padding: 10px 3px;
+    }
+    .dial div {
+      gap: 2px;
+    }
+    .excess .dial small {
+      color: #a43322;
+    }
+    @media (max-width: 360px) {
+      .actions button {
+        font-size: 12px;
+      }
+    }
+    nav {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 2px;
+      padding-inline: 5px;
+    }
+    nav button {
+      font-size: 11px;
+      padding-inline: 0;
+    }
+    .monthpick {
+      position: relative;
+      cursor: pointer;
+      font-size: 14px;
+      margin: 0;
+      color: var(--in);
+      font-weight: 650;
+    }
+    .monthpick input {
+      opacity: 0;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      cursor: pointer;
+    }
+    .monthpick input::-webkit-calendar-picker-indicator {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+    .switch button {
+      font-size: 13px;
+      padding: 5px;
+    }
+    .filters {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin: 10px 0;
+    }
+    .filters > * {
+      min-width: 0;
+      font-size: 14px;
+    }
+    .summary {
+      margin: 10px 0;
+    }
+    .summary > strong {
+      font-size: 30px;
+    }
+    .summary > small {
+      color: #d7e7df;
+    }
+    .metric {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 12px;
+      padding: 5px 0;
+      font-size: 14px;
+    }
+    .metric > *:last-child {
+      min-width: 64px;
+      text-align: right;
+    }
+    .review {
+      width: 100%;
+      background: #fff0d9;
+      color: #834b09;
+    }
+    .alloc {
+      padding: 8px 0;
+    }
+    .track,
+    .chart button > div > div {
+      background: #edf2ed;
+      height: 6px;
+      border-radius: 6px;
+      display: flex;
+      overflow: hidden;
+      margin: 6px 0;
+    }
+    .track i,
+    .chart i {
+      display: block;
+      height: 6px;
+      background: #27956a;
+      border-radius: 4px;
+    }
+    .chart button {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 70px 1fr auto;
+      align-items: center;
+      gap: 9px;
+      border: 0;
+      padding: 6px 0;
+      font-size: 12px;
+      text-align: left;
+    }
+    .chart button > div > i {
+      background: #183d33;
+    }
+    .chart button > div > div i:first-child {
+      background: #daa64f;
+    }
+    .chart b {
+      text-align: right;
+      min-width: 59px;
+    }
+    .c .r {
+      padding: 3px 0;
+    }
+    hr {
+      border: 0;
+      border-top: 1px solid var(--line);
+    }
+    .r b {
+      overflow-wrap: anywhere;
+    }
+    .shortcut {
+      overflow-wrap: anywhere;
+    }
+    .shortcut span {
+      font-size: 12px;
+    }
+    .shortcut small {
+      font-size: 10px;
+    }
+    @media (max-width: 355px) {
+      nav button {
+        font-size: 10px;
+      }
+      .stats b {
+        font-size: 13px;
+      }
+    }
+    .rows .shortcut {
+      aspect-ratio: auto;
+      min-height: 111px;
+    }
+    .rows .shortcut span {
+      font-size: 13px;
+    }
+    .rows .shortcut b {
+      font-size: 17px;
+    }
+    .splitBox,
+    .bucketRow {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      margin: 10px 0;
+      padding: 12px 14px;
+      text-align: left;
+      width: 100%;
+    }
+    .splitTrack {
+      margin: 11px 0;
+      display: flex;
+      height: 8px;
+      border-radius: 8px;
+      background: #e8eeea;
+      overflow: hidden;
+    }
+    .splitTrack i:first-child {
+      background: #19634d;
+    }
+    .splitTrack i + i {
+      background: #93c985;
+    }
+    .splitBox .metric {
+      grid-template-columns: 1fr 85px 75px;
+      font-size: 13px;
+      padding: 3px 0;
+      text-align: right;
+    }
+    .splitBox .metric span:first-child {
+      text-align: left;
+    }
+    .splitBox .r:last-child {
+      border-top: 1px solid var(--line);
+      margin-top: 7px;
+      padding-top: 7px;
+      font-size: 14px;
+    }
+    .bucketRow small {
+      margin-top: 5px;
+    }
+    .bucketRow .r {
+      font-size: 14px;
+    }
+    .bucketRow {
+      display: block;
+    }
+    .impact{background:#e6f1e9;color:#164937;padding:10px 12px;border-radius:12px;font-size:14px;margin:6px 0 14px}.legend{display:flex;gap:14px;font-size:12px}.legend span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;background:#183d33}.legend span:nth-child(2):before{background:#daa64f}.legend span:last-child:before{background:#27956a}.stats{font-size:11px}
+  </style>
+  <main id="v"></main>
+  <div id="t" role="status" class="c r" hidden></div>
+  <dialog id="d"></dialog>
+  <nav>
+    <button data-a="tab:quick">Add</button
+    ><button data-a="tab:home">Buckets</button
+    ><button data-a="tab:log">Activity</button
+    ><button data-a="tab:insights">Insights</button
+    ><button data-a="tab:set">Settings</button>
+  </nav>
+  <script type="module" src="app.js"></script>
+</html>

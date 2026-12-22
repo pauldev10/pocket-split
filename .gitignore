@@ -1,0 +1,12 @@
+*.xlsx
+*.xls*
+*.csv
+*.json
+*.zip
+*.html
+!index.html
+.env*
+.DS_Store
+_site/
+node_modules/
+!package.json
