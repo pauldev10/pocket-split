@@ -1,5 +1,5 @@
 const prefix = "pocket-split:" + self.registration.scope + ":";
-const version = prefix + "2027.6-touch";
+const version = prefix + "2027.7-responsive";
 const files = [
   "./",
   "index.html",

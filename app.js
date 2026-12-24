@@ -799,7 +799,7 @@ function sheet() {
         (recent.indexOf(a.id) + 1 || 999) - (recent.indexOf(b.id) + 1 || 999),
     );
   const chip = (b) =>
-    `<button data-a="pick:${esc(b.id)}">${icon(b.id)}<span>${esc(b.name)}</span></button>`;
+    `<button title="${esc(b.name)}" data-a="pick:${esc(b.id)}">${icon(b.id)}<span>${esc(b.name)}</span></button>`;
   const methods = [...new Set([app, ...S.apps])];
   let body = `<div class="r"><b>${stage === "all" ? "Pick a bucket" : "Add entry"}</b><button aria-label="Close" data-a="close">${icon("close")}</button></div>`;
   if (stage === "all")
