@@ -173,24 +173,9 @@ function addBucket(m, b) {
     if (year >= yearKey(m.ym)) add(t);
   for (const t of S.months) if (t.ym > m.ym) add(t);
 }
-function suggestions(m) {
-  const names = ["Gift", "Subscription"].filter(
-    (n) => !m.buckets.some((b) => b.name.toLowerCase() === n.toLowerCase()),
-  );
-  return names.length
-    ? `<div class="r heading">${names.map((n) => `<button data-a="suggest:${n}">+ ${n}</button>`).join("")}</div>`
-    : "";
-}
-function planner(m, s) {
-  const line = (b, i) =>
-    `<button class="budgetLine" data-a="${b.archived ? "restore" : "adjust"}:${i}">${icon(b.id)}<span>${esc(b.name)}<small>${b.archived ? "Hidden" : rentBucket(b) ? "Monthly rent" : b.rule === "pct" ? b.value + "% of " + basis(m) : b.rule === "fixed" ? "Fixed amount" : "Tracking only"}</small></span><b>${b.archived ? "Restore" : budget(m, b) == null ? "Set budget" : inr(budget(m, b))}</b>${icon("arrow")}</button>`;
-  const lines = m.buckets.map(line),
-    hidden = lines.filter((_, i) => m.buckets[i].archived);
-  return `<div class="r"><button data-a="tab:home">‹ Buckets</button><button class="p" data-a="adjust:new">+ New bucket</button></div>
- <section class="summary" style="margin:12px 0"><div class="r">${s.unalloc < 0 ? "Over budget by" : "Still to budget"}<b>${inr(Math.abs(s.unalloc))}</b></div><div style="font-size:13px;margin-top:6px">Percentages use ${basis(m)} · ${inr(base(m))}</div></section>
- ${suggestions(m)}<details><summary>${yearKey(ym)} template ${icon("arrow")}</summary><div class="fields">Use these amounts for new months or reset this month to the saved plan.<button data-a="templateSave">Save as default</button> <button data-a="template">Restore template</button></div></details>
- ${lines.filter((_, i) => !m.buckets[i].archived).join("")}
- ${hidden.length ? `<details><summary>Hidden buckets (${hidden.length}) ${icon("arrow")}</summary><div class="fields">Restore a bucket to use it again.${hidden.join("")}</div></details>` : ""}`;
+function hiddenBuckets(m){
+ const hidden=m.buckets.map((b,i)=>b.archived?`<button class="budgetLine" data-a="restore:${i}">${esc(b.name)}<b>Restore</b></button>`:"").filter(Boolean);
+ return hidden.length?`<details><summary>Hidden this month (${hidden.length}) ${icon("arrow")}</summary><div class="fields">${hidden.join("")}</div></details>`:"";
 }
 function adjust(m, index) {
   const fresh = index === "new",
@@ -198,9 +183,10 @@ function adjust(m, index) {
     rent = rentBucket(b),
     rule = rent ? "fixed" : b.rule;
   const d = $("#d");
-  d.innerHTML = `<div class="r"><b>${fresh ? "New bucket" : "Edit budget"}</b><button aria-label="Close" data-a="close">${icon("close")}</button></div>
+  d.innerHTML = `<div class="r"><b>${fresh ? "New bucket" : "Edit bucket"}</b><button aria-label="Close" data-a="close">${icon("close")}</button></div>
  <label>Bucket name<input id="bn" maxlength="45" value="${esc(b.name)}"></label>
  ${rent ? "<small>Also updates rent in Settings.</small>" : ""}
+ <details class="options" ${fresh?"":"open"}><summary>Monthly limit & purpose ${icon("arrow")}</summary><div class="fields">
  <div class="switch" id="rules">${[
    ["none", "No limit"],
    ["fixed", "₹ Limit"],
@@ -215,8 +201,8 @@ function adjust(m, index) {
  <label id="valLabel"><span></span><input inputmode="decimal" id="bv" value="${fresh ? "" : rent ? m.rent / 100 : rule === "fixed" ? b.value / 100 : b.value}"></label>
  <div class="calcResult" id="result"></div>
  <label>Purpose<select id="purpose">${opts(["Spending", "Saving"], b.type)}</select></label>
- <label style="display:flex;align-items:center;gap:8px"><input style="min-height:18px;width:18px" type="checkbox" id="pin" ${b.group === "Fixed" ? "checked" : ""}> Pin as a fixed payment on Home</label>
- ${fresh ? "<small>Available this month and in future months.</small>" : ""}<small id="error" role="alert"></small><button class="primary" data-a="commit:${index}">${fresh ? "Create bucket" : "Save budget"}</button>
+ <label style="display:flex;align-items:center;gap:8px"><input style="min-height:18px;width:18px" type="checkbox" id="pin" ${b.group === "Fixed" ? "checked" : ""}> Fixed payment · show first on Home</label></div></details>
+ ${fresh ? "<small>No limit unless you set one.</small>" : ""}<small id="error" role="alert"></small><button class="primary" data-a="commit:${index}">${fresh ? "Create bucket" : "Save changes"}</button>
  ${fresh ? "" : `<details><summary>Hide bucket ${icon("arrow")}</summary><div class="fields hide-action"><p>Hide this bucket for ${label(ym)}. Past payments stay in Activity.</p><button data-a="hide:${index}">Hide for ${label(ym)}</button></div></details>`}`;
   if (!d.open) d.showModal();
   d.scrollTop = 0;
@@ -304,20 +290,15 @@ function buckets(m, s) {
     items.length
       ? `<h2>${title}</h2><div class="tiles">${items.map(ring).join("")}</div>`
       : "";
-  return `<section class="summary"><div class="r"><span>${s.total === 0 || s.left < 0 ? "Balance" : m.actual == null ? "Estimated balance" : "Left this month"}</span><b>${inr(s.left)}</b></div>
- <div class="stats"><span>Spent<b>${inr(s.spent)}</b></span><span>Saved<b>${inr(s.saved)}</b></span><span>Money out<b>${inr(s.out)}</b></span></div></section>
- ${splitPanel(m, s)}<button class="editMain" data-a="tab:plan">Edit budgets ${icon("arrow")}</button>
- ${s.loose ? '<button data-a="review">Uncategorised · ' + inr(s.loose) + "</button>" : ""}
- ${group(
-   "Fixed",
-   rows.filter((b) => b.group === "Fixed" && b.plan > 0),
- )}${group(
-   "Flexible",
-   rows.filter((b) => b.group !== "Fixed" && b.plan > 0),
- )}${group(
-   "Without a budget",
-   rows.filter((b) => !b.plan),
- )}`;
+  const limited=rows.filter(b=>b.plan!=null);
+  const loose=s.loose?`<button class="review" data-a="review">${inr(s.loose)} without a bucket · Review</button>`:"";
+  const add='<button class="editMain" data-a="adjust:new">+ New bucket</button>';
+  if(!rows.length)return `<section class="empty"><h2>${m.buckets.length?"No active buckets":"Create your first bucket"}</h2><p>Group related payments under a name you choose. A monthly limit is optional.</p>${add}</section>${loose}${hiddenBuckets(m)}`;
+  return `${add}${loose}${limited.length?splitPanel(m,s):""}
+  ${group("Fixed",limited.filter(b=>b.group==="Fixed"))}
+  ${group("Flexible",limited.filter(b=>b.group!=="Fixed"))}
+  ${group(limited.length?"No limit":"My buckets",rows.filter(b=>b.plan==null))}
+  ${hiddenBuckets(m)}`;
 }
 function decorate(m) {
   const root = $("#v");
@@ -350,7 +331,7 @@ function decorate(m) {
 
     root.innerHTML =
       old.slice(0, old.indexOf('<button class="p"')) +
-      `<button class="manage" data-a="tab:plan">${icon("home")}Buckets & budgets ${icon("arrow")}</button>` +
+      `<button class="manage" data-a="tab:home">${icon("home")}Manage buckets ${icon("arrow")}</button>` +
       panels
         .map(([id, title, sub, ico, marker], i) => {
           const content = old
@@ -362,6 +343,7 @@ function decorate(m) {
           return `<details id="panel-${id}"><summary>${icon(ico)}<span>${title}<small>${esc(sub)}</small></span>${icon("arrow")}</summary><div class="fields">${id === "fixed" ? marker : ""}${content}</div></details>`;
         })
         .join("") +
+      (m.buckets.length?`<details><summary>Monthly defaults ${icon("arrow")}</summary><div class="fields">Use this month’s settings for future months, or restore your saved plan.<button data-a="templateSave">Save as default</button> <button data-a="template">Restore defaults</button></div></details>`:"")+
       `<footer>Saved on this device only<span class="commit-id">${buildCommit === "LOCAL_BUILD" ? "Local build" : "Commit " + buildCommit.slice(0, 7)}</span></footer>`;
   }
 }
@@ -579,11 +561,11 @@ function insights(m) {
     const z = summary(m, S.entries);
     return (
       header +
-      splitPanel(m, z) +
+      (z.rows.some(b=>b.plan!=null)?splitPanel(m,z):"") +
       (present(m)
         ? rollup([m])
         : "<small>No transactions this month.</small>") +
-      breakdown(m, z)
+      (z.rows.length?breakdown(m,z):"")
     );
   }
   if (period === "history")
@@ -630,20 +612,20 @@ function draw() {
     .forEach((b) =>
       b.classList.toggle(
         "active",
-        b.dataset.a === "tab:" + (tab === "plan" ? "home" : tab),
+        b.dataset.a === "tab:" + tab,
       ),
     );
   const m = month(),
     s = summary(m, S.entries);
   const showMonth = !(tab === "insights" && period !== "month" || tab === "log" && span !== "one");
-  let h = `<div class="r page"><strong>${{ insights: "Insights", set: "Settings", plan: "Budgets", log: "Activity", home: "Buckets" }[tab]}</strong>${showMonth ? monthControl(ym) : ""}</div>`;
+  let h = `<div class="r page"><strong>${{ insights: "Insights", set: "Settings", log: "Activity", home: "Buckets" }[tab]}</strong>${showMonth ? monthControl(ym) : ""}</div>`;
   if (tab === "quick") h = quick(m, s);
   if (tab === "home") h += buckets(m, s);
-  if (tab === "plan") h += planner(m, s);
+
   if (tab === "log") h += activity();
   if (tab === "insights") h += insights(m);
   if (tab === "set")
-    h += `<button class="p" data-a="tab:plan">Edit budgets</button><h2>Income</h2>${[
+    h += `<button class="p" data-a="tab:home">Buckets</button><h2>Income</h2>${[
       ["max", "Monthly salary"],
       ["leave", "Leave deduction"],
       ["actual", "Salary received (optional)"],
@@ -727,6 +709,37 @@ function routes(m) {
     )
     .join("")}`;
 }
+function homeBuckets(s) {
+  const active = s.rows.filter(b => !b.archived);
+  const priority = b => b.plan > b.actual ? 0 : b.plan > 0 ? 1 : 2;
+  const bills = active.filter(b => b.group === "Fixed")
+    .sort((a,b) => priority(a) - priority(b));
+  const flexible = active.filter(b => b.group !== "Fixed");
+  const bill = b => {
+    const due = b.plan - b.actual;
+    const fresh = due > 0 && !b.actual;
+    const action = fresh ? "fixed" : due > 0 && !conflict(ym,b.id) ? "into" : "bucket";
+    const status = fresh ? "Log · " + esc(method(b)) : due > 0 ? "Remaining" :
+      !b.plan && !b.actual ? "No amount set" : b.actual > b.plan ? "Logged" : "Paid";
+    return `<button class="shortcut ${due > 0 ? "pending" : "settled"}" data-a="${action}:${esc(b.id)}">
+      <div class="r">${icon(b.id)}${icon(action === "bucket" ? b.actual && due <= 0 ? "done" : "arrow" : "plus")}</div>
+      <span>${esc(b.name)}</span><b>${inr(due > 0 ? due : b.actual)}</b><small>${status}</small></button>`;
+  };
+  const glance = b => {
+    const left = b.plan - b.actual;
+    const capped = b.plan != null;
+    const caption = capped ? left < 0 ? "over" : "left" : b.type === "Saving" ? "saved" : "spent";
+    return `<button class="glance" data-a="into:${esc(b.id)}">
+      <span class="r">${esc(b.name)}${icon("plus")}</span>
+      <span><b>${inr(capped ? Math.abs(left) : b.actual)}</b> <small>${caption}</small></span>
+      ${capped ? `<span class="track"><i style="width:${b.plan ? Math.min(100,100*b.actual/b.plan) : b.actual ? 100 : 0}%;${left < 0 ? "background:#b34c34" : ""}"></i></span>` : ""}
+    </button>`;
+  };
+  return `${bills.length ? `<div class="r heading"><h2>Fixed payments</h2><button data-a="routes">Defaults</button></div>
+    <section class="rows bills">${bills.map(bill).join("")}</section>` : ""}
+    ${flexible.length ? `<div class="r heading"><h2>Flexible</h2></div>
+    <section class="glances">${flexible.map(glance).join("")}</section>` : ""}`;
+}
 function quick(m, s) {
   const recent = S.entries
     .filter((e) => e.ym === ym)
@@ -735,22 +748,8 @@ function quick(m, s) {
   return `<header class="r"><strong><i></i>Pocket Split</strong>${monthControl(ym)}</header>
 <section class="hero"><button data-a="tab:home" class="balance"><span>${s.total === 0 || s.left < 0 ? "Balance" : m.actual == null ? "Estimated balance" : "Left this month"}</span><strong>${inr(s.left)}</strong></button>
 <div class="stats"><span>${m.max === 0 && m.actual == null ? "Income" : m.actual == null ? "Expected pay" : "Salary"}<b>${inr(stipend(m))}</b></span><span>Other income<b>${inr(m.other)}</b></span><span>Money out<b>${inr(s.out)}</b></span></div>
-<div class="actions"><button class="primary" data-a="start">+ Add entry</button><button data-a="tab:plan">Edit budgets</button></div></section>
-${
-  fixed(m).length
-    ? `<div class="r heading"><h2>Monthly payments</h2><button data-a="routes">Defaults</button></div>
-<section class="rows" style="grid-template-columns:repeat(${Math.min(3, Math.max(1, fixed(m).length))},minmax(0,1fr))">${
-        fixed(m)
-          .map(
-            (b) =>
-              `<button class="shortcut" data-a="fixed:${esc(b.id)}" ${used(b) ? "disabled" : ""}><div class="r">${icon(b.id)}${icon(used(b) ? "done" : "plus")}</div><span>${esc(b.name)}</span><b>${inr(used(b) ? b.actual : b.plan)}</b><small>${used(b) ? "Logged" : esc(method(b))}</small></button>`,
-          )
-          .join("") || "Pin a fixed payment in Edit budgets."
-      }</section>`
-    : m.buckets.length
-      ? ""
-      : `<div class="r heading"><h2>My buckets</h2><button data-a="adjust:new">+ New bucket</button></div>`
-}
+<div class="actions"><button class="primary" data-a="start">+ Add entry</button><button data-a="tab:home">Buckets</button></div></section>
+${homeBuckets(s)}
 ${recent.length ? `<div class="r heading"><h2>Recent activity</h2><button data-a="tab:log">View all</button></div>${recent.map((e) => entry(m, e)).join("")}` : ""}`;
 }
 let dir = "out",
@@ -805,7 +804,7 @@ function sheet() {
   const methods = [...new Set([app, ...S.apps])];
   let body = `<div class="r"><b>${stage === "all" ? "Pick a bucket" : "Add entry"}</b><button aria-label="Close" data-a="close">${icon("close")}</button></div>`;
   if (stage === "all")
-    body += `<input type="search" id="search" placeholder="Search buckets"><div class="list">${list.map(chip).join("")}</div><button data-a="back">Back</button>`;
+    body += `<input type="search" id="search" placeholder="Search buckets"><div class="list">${list.map(chip).join("")}</div><button data-a="pick:">Skip bucket</button> <button data-a="inline">+ New bucket</button> <button data-a="back">Back</button>`;
   else {
     body += `<div class="switch"><button data-a="dir:out" class="${out ? "on" : ""}">Spent</button><button data-a="dir:in" class="${!out ? "on" : ""}">Received</button></div>
  <div class="amountLine"><button id="amount" data-a="amount">${amountLabel()}</button></div>`;
@@ -817,6 +816,7 @@ function sheet() {
       body += out
         ? chosen
           ? `<button class="primary" data-a="pick:${esc(chosen)}">Continue · ${esc(name(m, chosen))}</button>`
+          : !list.length ? '<div class="firstSpend"><button class="primary" data-a="pick:">Continue without a bucket</button><button data-a="inline">+ New bucket</button></div>'
           : `<div class="heading r"><h3>What was it for?</h3><button data-a="all">See all ›</button></div><div class="g chips">${list.slice(0, 8).map(chip).join("")}</div>`
         : `<div class="switch"><button data-a="pick:actual">Salary</button><button data-a="pick:other">Other income</button></div><small>Salary replaces ${inr(stipend(m))}. Other income adds to it.</small>`;
   }
@@ -927,7 +927,7 @@ document.addEventListener("click", (ev) => {
   if (a === "monthplan" || a === "jump") {
     ym = x;
     period = "month";
-    tab = a === "jump" ? "insights" : "plan";
+    tab = a === "jump" ? "insights" : "home";
     draw();
     window.scrollTo(0, 0);
     return;
@@ -935,7 +935,7 @@ document.addEventListener("click", (ev) => {
   if (a === "template") {
     const copy = fresh(ym);
     open(
-      `<h2>Use ${yearKey(ym)} template?</h2><p>This resets the selected month’s budgets and rent. Income and logged transactions stay unchanged.</p><button data-a="use" class="p">Apply template</button>`,
+      `<h2>Restore monthly defaults?</h2><p>This resets the selected month’s limits. Income and logged transactions stay unchanged.</p><button data-a="use" class="p">Restore defaults</button>`,
     );
     return;
   }
@@ -1009,24 +1009,8 @@ document.addEventListener("click", (ev) => {
     if (b && !used(b)) record(b.plan, x, method(b), "out", true);
     return;
   }
-  if (a === "start" && !m.buckets.some((b) => !b.archived)) {
-    open(
-      '<h2>First entry</h2><button data-a="first">Create a bucket</button> <button data-a="income">Record income</button>',
-    );
-    return;
-  }
-  if (a === "first") {
-    adjust(m, "new");
-    return;
-  }
   if (a === "start" || a === "into" || a === "income")
     return start(a === "income" ? "in" : "out", a === "into" ? x : "");
-  if (a === "dir" && x === "out" && !m.buckets.some((b) => !b.archived)) {
-    $("#d").close();
-    tab = "plan";
-    draw();
-    return;
-  }
   if (a === "dir") {
     if (dir !== x) {
       dir = x;
@@ -1042,14 +1026,7 @@ document.addEventListener("click", (ev) => {
     sheet();
     return;
   }
-  if (
-    a === "suggest" &&
-    ["Gift", "Subscription"].includes(x) &&
-    !m.buckets.some((b) => b.name.toLowerCase() === x.toLowerCase())
-  ) {
-    change(x + " added", () => addBucket(m, B(x, 0)));
-    return;
-  }
+  if(a==="inline"){adjust(m,"new");$("#bn").dataset.entry="yes";return}
   if (a === "adjust") {
     adjust(m, x);
     return;
@@ -1074,7 +1051,7 @@ document.addEventListener("click", (ev) => {
         (b, i) => String(i) !== x && b.name.toLowerCase() === n.toLowerCase(),
       )
     ) {
-      $("#error").textContent = "Use a unique name and a valid budget.";
+      $("#error").textContent = "Choose a different name or check your limit.";
       return;
     }
     const b =
@@ -1092,12 +1069,13 @@ document.addEventListener("click", (ev) => {
     }
     m.custom = true;
     if (x === "new") addBucket(m, b);
+    if($("#bn").dataset.entry){save();chosen=b.id;stage=paise(amt)>0?"pay":"amount";sheet();return}
     $("#d").close();
     save();
     return;
   }
   if (a === "hide" || a === "restore") {
-    if (a === "hide") tab = "plan";
+    if (a === "hide") tab = "home";
     change(a === "hide" ? "Bucket hidden" : "Bucket restored", () => {
       m.custom = true;
       m.buckets[x].archived = a === "hide";
@@ -1132,12 +1110,12 @@ document.addEventListener("click", (ev) => {
   }
   if (a === "pay" && stage === "pay") {
     stage = "amount";
-    record(paise(amt), chosen, decodeURIComponent(x), dir);
+    record(paise(amt), chosen || null, decodeURIComponent(x), dir);
     return;
   }
   if (a === "bucket")
     open(
-      `<h2>${esc(name(m, x))}</h2><button data-a="adjust:${m.buckets.findIndex((b) => b.id === x)}">Edit budget</button>${
+      `<h2>${esc(name(m, x))}</h2><button data-a="adjust:${m.buckets.findIndex((b) => b.id === x)}">Edit bucket</button>${
         S.entries
           .filter((z) => z.ym === ym && z.bucket === x)
           .map((z) => entry(m, z))

@@ -1189,6 +1189,24 @@
     .hide-action p { margin:0; color:var(--mute); line-height:1.5; }
     .hide-action button { width:100%; margin:0; color:var(--in); background:#edf5f0; }
     #result:not([hidden]) { margin:10px 0; }
+    .empty {background:white;padding:22px;border:1px solid var(--line);border-radius:20px;margin-top:10px}
+    .empty h2 {margin:0}.empty p {font-size:14px;color:var(--mute);margin:8px 0 18px}
+    .editMain {justify-content:center}
+    .firstSpend {display:grid;gap:8px;margin-top:10px}
+    #error {margin-bottom:8px}
+    .options .fields {padding-inline:10px}
+  
+    .rows.bills:has(> :nth-child(2):last-child) {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .bills .pending {border-color:#a2c8b9}
+    .bills .settled {background:#e6f1e9}
+    .glances {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap)}
+    .glance {display:flex;flex-direction:column;gap:5px;text-align:left;padding:12px;font-size:13px;border-radius:16px;overflow-wrap:anywhere}
+    .glance .r {width:100%;gap:4px}
+    .glance svg {flex:none;width:16px;height:16px;color:var(--in)}
+    .glance b {font-size:16px}
+    .glance small {font-size:12px}
+    .glance .track {width:100%;height:4px;margin:auto 0 0}
+    @media(max-width:355px){.rows.bills{grid-template-columns:repeat(2,minmax(0,1fr))}}
   </style>
   <main id="v"></main>
   <div id="t" role="status" class="c r" hidden></div>

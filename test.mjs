@@ -69,4 +69,4 @@ syncIncome(state);
 assert.equal(income(c), 1000100);
 assert.equal(budget(m, { ...m.buckets[1], archived: true }), null);
 console.log("ok");
-assert.equal(budget(m, b("gift", "none", 0)), null);
+assert.equal(budget(m, b("example", "none", 0)), null);

@@ -1,6 +1,8 @@
 # Pocket Split
 
-New installs start with no income, limits or buckets. Add your first bucket on Home, or choose Gift or Subscription. Set your income in Settings. Existing device data is preserved.
+New installs start with no income, limits or buckets. Open Buckets to create your own categories. You can also log payments without assigning a bucket. Set your income in Settings. Existing device data is preserved.
+
+Home shows outstanding fixed payments first, then recorded fixed payments and flexible buckets. Tap an unpaid fixed payment to log its full amount with the default app. Tap a flexible bucket to enter an amount.
 
 New buckets default to no limit. Set a positive amount or percentage to pin a fixed payment. New buckets carry into future months.
 
@@ -17,4 +19,4 @@ New buckets default to no limit. Set a positive amount or percentage to pin a fi
 
 Use one tab at a time. Run node test.mjs before pushing. Monthly shortcuts follow the budget when income changes. Export a backup before changing browsers or resetting site data.
 
-This release starts a separate empty budget even on previously used devices. To recover earlier records on the same device, use Settings → Backup & restore → Export previous version’s data. Restoring a backup replaces the current budget.
+The blank edition uses separate storage from the original personalised edition. Updating the blank edition keeps its existing records. To recover earlier records on the same device, use Settings → Backup & restore → Export previous version’s data. Restoring a backup replaces the current budget.
