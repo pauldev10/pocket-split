@@ -1,22 +1,17 @@
-# Pocket Split
+Pocket Split
+Open Pocket Split
 
-New installs start with no income, limits or buckets. Open Buckets to create your own categories. You can also log payments without assigning a bucket. Set your income in Settings. Existing device data is preserved.
+Track what comes in, what goes out, and how much you have left this month. Start with a single payment and set up your budget whenever you’re ready.
+Record a payment
+On Home, tap Add entry, choose Spent or Received, and enter the amount. For a payment, pick a bucket or skip it and assign one later in Activity. Choose the payment app you used to finish the entry.
+Set up your buckets
+A bucket groups related payments. Give it a name in Buckets → New bucket. You can leave it unlimited, set a rupee limit, or give it a percentage of your income.
+- Fixed payments appear first on Home. Tap an unpaid one to record the full amount with your default payment app. Pocket Split only records the payment. It never moves money.
+- Flexible buckets show how much you have left. Without a limit, they show how much you’ve spent or saved. Tap one to enter an amount.
+Set your income and preferred payment apps in Settings. Open Insights to compare your plan with actual spending across months.
+Use it on iPhone
+Open Pocket Split in Safari and choose Share → Add to Home Screen. Launch it once while online so you can use it offline.
+Back up your data
+Pocket Split saves your records in the browser or installed app you use. They don’t sync automatically across devices.
 
-Home shows outstanding fixed payments first, then recorded fixed payments and flexible buckets. Tap an unpaid fixed payment to log its full amount with the default app. Tap a flexible bucket to enter an amount.
-
-New buckets default to no limit. Set a positive amount or percentage to pin a fixed payment. New buckets carry into future months.
-
-
-
-## GitHub Pages
-
-1. Extract the ZIP. Copy the contents of pocket-split, including .github and .gitignore, into your local repository root. Keep index.html at the root. Keep private previews and backups outside the repository.
-2. In the GitHub repository, open Settings → Pages → Build and deployment and choose GitHub Actions as the source.
-3. Push to main. The workflow runs tests and publishes only the app assets. For an existing push, use Actions → Test and publish Pocket Split → Run workflow.
-4. Open the URL from the successful deployment in Safari. Choose Share → Add to Home Screen. Launch it once online before using it offline.
-
-## Data and use
-
-Use one tab at a time. Run node test.mjs before pushing. Monthly shortcuts follow the budget when income changes. Export a backup before changing browsers or resetting site data.
-
-The blank edition uses separate storage from the original personalised edition. Updating the blank edition keeps its existing records. To recover earlier records on the same device, use Settings → Backup & restore → Export previous version’s data. Restoring a backup replaces the current budget.
+Before switching devices or clearing browser data, go to Settings → Backup & restore → Export backup and save the JSON file somewhere private. Restore from JSON replaces the current budget and transactions.
