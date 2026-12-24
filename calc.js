@@ -53,15 +53,8 @@ function fromV1(d) {
   const id = (n) => (n == null ? null : n.toLowerCase().replace(/\W+/g, "-"));
   return {
     version: 2,
-    defaultApp: "super.money · SBI",
-    apps: [
-      "GPay · HDFC",
-      "super.money · SBI",
-      "Cash",
-      "PhonePe",
-      "Slice",
-      "Not specified",
-    ],
+    defaultApp: "Cash",
+    apps: ["Cash", "Not specified"],
     months: d.months.map((m) => ({
       ym: m.ym,
       max: paise(m.maxStipend),
@@ -76,7 +69,7 @@ function fromV1(d) {
         rule: b.pct ? "pct" : "none",
         value: +(b.pct * 100).toFixed(4),
         type: b.type,
-        group: /^(church|rent|long-term)/i.test(b.name) ? "Fixed" : "Flexible",
+        group: /^(rent)/i.test(b.name) ? "Fixed" : "Flexible",
         archived: false,
       })),
     })),

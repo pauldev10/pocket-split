@@ -10,25 +10,25 @@ const b = (id, rule, value, type = "Spending", group = "Flexible") => ({
 });
 const m = {
   ym: "x",
-  max: 2500000,
+  max: 1000000,
   leave: 0,
   actual: null,
   other: 0,
   pg: true,
-  rent: 780000,
+  rent: 100000,
   buckets: [
-    b("church", "pct", 10, "Spending", "Fixed"),
+    b("dues", "pct", 10, "Spending", "Fixed"),
     b("rent", "none", 0, "Spending", "Fixed"),
-    b("personal", "pct", 10),
+    b("books", "pct", 10),
     b("savings", "pct", 20, "Saving", "Fixed"),
-    b("emi", "pct", 15),
+    b("travel", "pct", 15),
     b("eat", "fixed", 200000),
   ],
 };
 let s = summary(m, []);
 assert.deepEqual(
   [s.total, s.fixed.plan, s.flex.plan, s.unalloc, s.left],
-  [2500000, 1530000, 825000, 145000, 2500000],
+  [1000000, 400000, 450000, 150000, 1000000],
 );
 s = summary(m, [
   { ym: "x", dir: "out", amount: 262000, bucket: "eat" },
@@ -66,6 +66,7 @@ syncIncome(state);
 assert.equal(income(c), 1300);
 state.entries = [];
 syncIncome(state);
-assert.equal(income(c), 2500100);
+assert.equal(income(c), 1000100);
 assert.equal(budget(m, { ...m.buckets[1], archived: true }), null);
 console.log("ok");
+assert.equal(budget(m, b("gift", "none", 0)), null);

@@ -42,225 +42,24 @@ const B = (
   group,
   archived: false,
 });
+const blank = (y) => ({
+  ym: y,
+  max: 0,
+  actual: null,
+  leave: 0,
+  other: 0,
+  rent: 0,
+  pg: false,
+  includeOther: true,
+  buckets: [],
+});
 const original = {
   version: 2,
-  defaultApp: "super.money \u00b7 SBI",
-  apps: [
-    "GPay \u00b7 HDFC",
-    "super.money \u00b7 SBI",
-    "Cash",
-    "PhonePe",
-    "Slice",
-    "Not specified",
-  ],
+  apps: ["Cash", "Not specified"],
+  defaultApp: "Cash",
   months: [],
   entries: [],
-  templates: {
-    2026: {
-      ym: "2026",
-      max: 2500000,
-      leave: 0,
-      actual: null,
-      other: 0,
-      pg: false,
-      rent: 780000,
-      includeOther: true,
-      buckets: [
-        {
-          id: "church",
-          name: "Church",
-          rule: "pct",
-          value: 10.0,
-          type: "Spending",
-          group: "Fixed",
-          archived: false,
-        },
-        {
-          id: "rent",
-          name: "Rent",
-          rule: "none",
-          value: 0,
-          type: "Spending",
-          group: "Fixed",
-          archived: false,
-        },
-        {
-          id: "personal",
-          name: "Personal",
-          rule: "pct",
-          value: 20.0,
-          type: "Spending",
-          group: "Flexible",
-          archived: false,
-        },
-        {
-          id: "savings",
-          name: "Long-term investing",
-          rule: "pct",
-          value: 40.0,
-          type: "Saving",
-          group: "Fixed",
-          archived: false,
-        },
-        {
-          id: "parents",
-          name: "Parents",
-          rule: "pct",
-          value: 20.0,
-          type: "Spending",
-          group: "Flexible",
-          archived: false,
-        },
-        {
-          id: "tech-fund",
-          name: "Tech fund",
-          rule: "pct",
-          value: 10.0,
-          type: "Saving",
-          group: "Flexible",
-          archived: false,
-        },
-      ],
-    },
-    2027: {
-      ym: "2027",
-      max: 2500000,
-      leave: 0,
-      actual: null,
-      other: 0,
-      pg: true,
-      rent: 780000,
-      includeOther: true,
-      buckets: [
-        {
-          id: "church",
-          name: "Church",
-          rule: "pct",
-          value: 10.0,
-          type: "Spending",
-          group: "Fixed",
-          archived: false,
-        },
-        {
-          id: "rent",
-          name: "Rent",
-          rule: "none",
-          value: 31.2,
-          type: "Spending",
-          group: "Fixed",
-          archived: false,
-        },
-        {
-          id: "personal",
-          name: "Personal",
-          rule: "pct",
-          value: 10.0,
-          type: "Spending",
-          group: "Flexible",
-          archived: false,
-        },
-        {
-          id: "savings",
-          name: "Savings",
-          rule: "pct",
-          value: 20.0,
-          type: "Saving",
-          group: "Fixed",
-          archived: false,
-        },
-        {
-          id: "parents",
-          name: "Parents",
-          rule: "none",
-          value: 0,
-          type: "Spending",
-          group: "Flexible",
-          archived: false,
-        },
-        {
-          id: "tech-fund",
-          name: "Tech fund",
-          rule: "none",
-          value: 0,
-          type: "Saving",
-          group: "Flexible",
-          archived: false,
-        },
-        {
-          id: "groceries",
-          name: "Groceries",
-          rule: "none",
-          value: 0,
-          type: "Spending",
-          group: "Flexible",
-          archived: false,
-        },
-        {
-          id: "eating-out",
-          name: "Eating out",
-          rule: "fixed",
-          value: 200000,
-          type: "Spending",
-          group: "Flexible",
-          archived: false,
-        },
-        {
-          id: "petrol",
-          name: "Petrol",
-          rule: "none",
-          value: 0,
-          type: "Spending",
-          group: "Flexible",
-          archived: false,
-        },
-        {
-          id: "utilities",
-          name: "Utilities",
-          rule: "none",
-          value: 0,
-          type: "Spending",
-          group: "Flexible",
-          archived: false,
-        },
-        {
-          id: "health-pharmacy",
-          name: "Health / pharmacy",
-          rule: "none",
-          value: 0,
-          type: "Spending",
-          group: "Flexible",
-          archived: false,
-        },
-        {
-          id: "phone",
-          name: "Phone",
-          rule: "none",
-          value: 0,
-          type: "Spending",
-          group: "Flexible",
-          archived: false,
-        },
-        {
-          id: "emergency-fund",
-          name: "Emergency fund",
-          rule: "none",
-          value: 0,
-          type: "Saving",
-          group: "Flexible",
-          archived: false,
-        },
-        {
-          id: "emi-debt",
-          name: "EMI/Debt",
-          rule: "pct",
-          value: 15.0,
-          type: "Spending",
-          group: "Flexible",
-          archived: false,
-        },
-      ],
-    },
-  },
+  templates: { 2026: blank("2026"), 2027: blank("2027") },
 };
 let S =
   (await req(db.transaction("s").objectStore("s").get("state"))) ||
@@ -268,7 +67,7 @@ let S =
 S.templates ??= structuredClone(original.templates);
 syncIncome(S);
 let tab = "quick",
-  ym = local().slice(0, 7) < "2027-01" ? "2027-01" : local().slice(0, 7),
+  ym = local().slice(0, 7),
   amt = "",
   app = S.defaultApp || "Not specified",
   undo;
@@ -355,6 +154,30 @@ const entry = (m, e) =>
 const base = (m) => (m.includeOther ? income(m) : stipend(m));
 const basis = (m) => (m.includeOther ? "total income" : "salary");
 const rentBucket = (b) => /^rent(-|$)/.test(b.id);
+function addBucket(m, b) {
+  m.custom = true;
+  m.buckets.push(b);
+  // Keep new categories available in later months, including across New Year.
+  const add = (t) => {
+    if (
+      !t.buckets.some(
+        (z) => z.id === b.id || z.name.toLowerCase() === b.name.toLowerCase(),
+      )
+    )
+      t.buckets.push(structuredClone(b));
+  };
+  for (const [year, t] of Object.entries(S.templates))
+    if (year >= yearKey(m.ym)) add(t);
+  for (const t of S.months) if (t.ym > m.ym) add(t);
+}
+function suggestions(m) {
+  const names = ["Gift", "Subscription"].filter(
+    (n) => !m.buckets.some((b) => b.name.toLowerCase() === n.toLowerCase()),
+  );
+  return names.length
+    ? `<div class="r heading">${names.map((n) => `<button data-a="suggest:${n}">+ ${n}</button>`).join("")}</div>`
+    : "";
+}
 function planner(m, s) {
   const line = (b, i) =>
     `<button class="budgetLine" data-a="${b.archived ? "restore" : "adjust"}:${i}">${icon(b.id)}<span>${esc(b.name)}<small>${b.archived ? "Hidden" : rentBucket(b) ? "Monthly rent" : b.rule === "pct" ? b.value + "% of " + basis(m) : b.rule === "fixed" ? "Fixed amount" : "Tracking only"}</small></span><b>${b.archived ? "Restore" : budget(m, b) == null ? "Set budget" : inr(budget(m, b))}</b>${icon("arrow")}</button>`;
@@ -362,13 +185,13 @@ function planner(m, s) {
     hidden = lines.filter((_, i) => m.buckets[i].archived);
   return `<div class="r"><button data-a="tab:home">‹ Buckets</button><button class="p" data-a="adjust:new">+ New bucket</button></div>
  <section class="summary" style="margin:12px 0"><div class="r">${s.unalloc < 0 ? "Over budget by" : "Still to budget"}<b>${inr(Math.abs(s.unalloc))}</b></div><div style="font-size:13px;margin-top:6px">Percentages use ${basis(m)} · ${inr(base(m))}</div></section>
- <small></small><details><summary>${yearKey(ym)} template ${icon("arrow")}</summary><div class="fields">Use these amounts for new months or reset this month to the saved plan.<button data-a="templateSave">Save as default</button> <button data-a="template">Restore template</button></div></details>
+ ${suggestions(m)}<details><summary>${yearKey(ym)} template ${icon("arrow")}</summary><div class="fields">Use these amounts for new months or reset this month to the saved plan.<button data-a="templateSave">Save as default</button> <button data-a="template">Restore template</button></div></details>
  ${lines.filter((_, i) => !m.buckets[i].archived).join("")}
  ${hidden.length ? `<details><summary>Hidden buckets (${hidden.length}) ${icon("arrow")}</summary><div class="fields">Restore a bucket to use it again.${hidden.join("")}</div></details>` : ""}`;
 }
 function adjust(m, index) {
   const fresh = index === "new",
-    b = fresh ? B("", 0, "pct") : m.buckets[index],
+    b = fresh ? B("", 0, "none") : m.buckets[index],
     rent = rentBucket(b),
     rule = rent ? "fixed" : b.rule;
   const d = $("#d");
@@ -376,9 +199,9 @@ function adjust(m, index) {
  <label>Bucket name<input id="bn" maxlength="45" value="${esc(b.name)}"></label>
  ${rent ? "<small>Also updates rent in Settings.</small>" : ""}
  <div class="switch" id="rules">${[
-   ["fixed", "₹ Amount"],
-   ["pct", "% Share"],
    ["none", "No limit"],
+   ["fixed", "₹ Limit"],
+   ["pct", "% Share"],
  ]
    .filter(([k]) => !rent || k === "fixed")
    .map(
@@ -390,7 +213,7 @@ function adjust(m, index) {
  <div class="calcResult" id="result"></div>
  <label>Purpose<select id="purpose">${opts(["Spending", "Saving"], b.type)}</select></label>
  <label style="display:flex;align-items:center;gap:8px"><input style="min-height:18px;width:18px" type="checkbox" id="pin" ${b.group === "Fixed" ? "checked" : ""}> Pin as a fixed payment on Home</label>
- <small id="error" role="alert"></small><button class="primary" data-a="commit:${index}">Save budget</button>
+ ${fresh ? "<small>Available this month and in future months.</small>" : ""}<small id="error" role="alert"></small><button class="primary" data-a="commit:${index}">${fresh ? "Create bucket" : "Save budget"}</button>
  ${fresh ? "" : `<details><summary>Hide bucket ${icon("arrow")}</summary><div class="fields">This month’s budget and shortcut will disappear. Payments stay in Activity.<button data-a="hide:${index}">Hide ${esc(b.name)}</button></div></details>`}`;
   if (!d.open) d.showModal();
   d.scrollTop = 0;
@@ -410,11 +233,12 @@ function calcResult() {
     rule === "none" ||
     (/^\d+(\.\d{0,2})?$/.test(value) &&
       n > 0 &&
+      (rule === "pct" || amount > 0) &&
       Number.isSafeInteger(amount) &&
       (rule !== "pct" || n <= 100));
   $("#result").textContent =
     rule === "none"
-      ? "Track payments without a spending limit."
+      ? "Track payments without a limit."
       : !valid
         ? rule === "pct"
           ? "Enter a percentage up to 100."
@@ -422,12 +246,16 @@ function calcResult() {
         : rule === "pct"
           ? n + "% of " + inr(base(m)) + " = " + inr(amount)
           : inr(amount) + " this month";
+  $("#pin").closest("label").hidden = rule === "none";
+  if (rule === "none") $("#pin").checked = false;
   $("#pin").disabled = rule === "none";
   return valid
     ? { rule, value: rule === "none" ? 0 : rule === "pct" ? n : amount }
     : null;
 }
-function amountLabel() { return "₹" + (amt || 0); } 
+function amountLabel() {
+  return "₹" + (amt || 0);
+}
 function ring(b) {
   const has = b.plan > 0,
     pct = has ? (100 * b.actual) / b.plan : 0,
@@ -494,8 +322,8 @@ function decorate(m) {
     const panels = [
       [
         "salary",
-        "Salary & rent",
-        inr(stipend(m)) + " · " + inr(m.pg ? m.rent : 0),
+        m.buckets.some(rentBucket) ? "Salary & rent" : "Income",
+        inr(stipend(m)),
         "quick",
         "<h2>Income</h2>",
       ],
@@ -537,7 +365,7 @@ let period = "month",
   filter = "all",
   query = "",
   span = "one",
-  yearStart = "2027-01";
+  yearStart = ym.slice(0, 4) + "-01";
 const label = (k) =>
   new Date(k + "-01T12:00:00").toLocaleDateString("en-GB", {
     month: "short",
@@ -821,7 +649,7 @@ function draw() {
           `<label>${l}<br><input inputmode="decimal" data-m="${k}" value="${m[k] == null ? "" : m[k] / 100}"></label>`,
       )
       .join("")}<small>Pay for this month · ${inr(stipend(m))}</small>
-<label>Percentage budgets use<select id="basis"><option value="salary">Salary only</option><option value="all" ${m.includeOther ? "selected" : ""}>Salary + other income</option></select></label><label><input type="checkbox" data-m="pg" ${m.pg ? "checked" : ""}> PG this month?</label><label>Monthly rent<br><input inputmode="decimal" data-m="rent" value="${m.rent / 100}"></label>
+<label>Percentage budgets use<select id="basis"><option value="salary">Salary only</option><option value="all" ${m.includeOther ? "selected" : ""}>Salary + other income</option></select></label>${m.buckets.some(rentBucket) ? `<label><input type="checkbox" data-m="pg" ${m.pg ? "checked" : ""}> PG this month?</label><label>Monthly rent<br><input inputmode="decimal" data-m="rent" value="${m.rent / 100}"></label>` : ""}
 <h2>Payment apps</h2><label>Show first <select id="def">${opts(S.apps, app)}</select></label><button data-a="newapp">Add app</button>
 <div id="routes">${routes(m)}</div><h2>Backup</h2><button data-a="json">Export backup</button> <button data-a="csv">Download CSV</button><label>Restore from JSON<br><input type="file" id="file" accept=".json"></label>
 <h2>Preview</h2>Data is stored on this device.`;
@@ -863,7 +691,6 @@ const paths = {
   home: "M3 4H10V11H3ZM14 4H21V11H14ZM3 15H10V21H3ZM14 15H21V21H14Z",
   log: "M3 12a9 9 0 1 0 3-6.7L3 8M3 3V8H8M12 7V12L16 14",
   set: "M3 7H7M11 7H21M3 17H13M17 17H21M11 7a2 2 0 1 0 0 .01M17 17a2 2 0 1 0 0 .01",
-  church: "M12 2V9M9 5H15M4 21V13L12 9L20 13V21ZM10 21V16H14V21",
   savings: "M3 6H19V20H3ZM3 6L16 2V6M21 11H15V15H21Z",
   plus: "M5 12H19M12 5V19",
   close: "M6 6L18 18M6 18L18 6",
@@ -905,15 +732,21 @@ function quick(m, s) {
 <section class="hero"><button data-a="tab:home" class="balance"><span>${s.left < 0 ? "Monthly balance" : m.actual == null ? "Estimated balance" : "Left this month"}</span><strong>${inr(s.left)}</strong></button>
 <div class="stats"><span>${m.actual == null ? "Expected pay" : "Salary"}<b>${inr(stipend(m))}</b></span><span>Other income<b>${inr(m.other)}</b></span><span>Money out<b>${inr(s.out)}</b></span></div>
 <div class="actions"><button class="primary" data-a="start">+ Add entry</button><button data-a="tab:plan">Edit budgets</button></div></section>
-<div class="r heading"><h2>Monthly payments</h2><button data-a="routes">Defaults</button></div>
+${
+  fixed(m).length
+    ? `<div class="r heading"><h2>Monthly payments</h2><button data-a="routes">Defaults</button></div>
 <section class="rows" style="grid-template-columns:repeat(${Math.min(3, Math.max(1, fixed(m).length))},minmax(0,1fr))">${
-    fixed(m)
-      .map(
-        (b) =>
-          `<button class="shortcut" data-a="fixed:${esc(b.id)}" ${used(b) ? "disabled" : ""}><div class="r">${icon(b.id)}${icon(used(b) ? "done" : "plus")}</div><span>${esc(b.name)}</span><b>${inr(used(b) ? b.actual : b.plan)}</b><small>${used(b) ? "Logged" : esc(method(b))}</small></button>`,
-      )
-      .join("") || "Pin a fixed payment in Edit budgets."
-  }</section>
+        fixed(m)
+          .map(
+            (b) =>
+              `<button class="shortcut" data-a="fixed:${esc(b.id)}" ${used(b) ? "disabled" : ""}><div class="r">${icon(b.id)}${icon(used(b) ? "done" : "plus")}</div><span>${esc(b.name)}</span><b>${inr(used(b) ? b.actual : b.plan)}</b><small>${used(b) ? "Logged" : esc(method(b))}</small></button>`,
+          )
+          .join("") || "Pin a fixed payment in Edit budgets."
+      }</section>`
+    : m.buckets.length
+      ? ""
+      : `<div class="r heading"><h2>My buckets</h2><button data-a="adjust:new">+ New bucket</button></div>${suggestions(m)}`
+}
 ${recent.length ? `<div class="r heading"><h2>Recent activity</h2><button data-a="tab:log">View all</button></div>${recent.map((e) => entry(m, e)).join("")}` : ""}`;
 }
 let dir = "out",
@@ -954,8 +787,7 @@ function sheet() {
       [...S.entries]
         .reverse()
         .filter((e) => e.dir === "out")
-        .map((e) => e.bucket)
-        .concat(["eating-out", "personal", "petrol", "groceries", "phone"]),
+        .map((e) => e.bucket),
     ),
   ];
   const list = m.buckets
@@ -1173,8 +1005,24 @@ document.addEventListener("click", (ev) => {
     if (b && !used(b)) record(b.plan, x, method(b), "out", true);
     return;
   }
+  if (a === "start" && !m.buckets.some((b) => !b.archived)) {
+    open(
+      '<h2>First entry</h2><button data-a="first">Create a bucket</button> <button data-a="income">Record income</button>',
+    );
+    return;
+  }
+  if (a === "first") {
+    adjust(m, "new");
+    return;
+  }
   if (a === "start" || a === "into" || a === "income")
     return start(a === "income" ? "in" : "out", a === "into" ? x : "");
+  if (a === "dir" && x === "out" && !m.buckets.some((b) => !b.archived)) {
+    $("#d").close();
+    tab = "plan";
+    draw();
+    return;
+  }
   if (a === "dir") {
     if (dir !== x) {
       dir = x;
@@ -1188,6 +1036,14 @@ document.addEventListener("click", (ev) => {
     stage = "amount";
     chosen = "";
     sheet();
+    return;
+  }
+  if (
+    a === "suggest" &&
+    ["Gift", "Subscription"].includes(x) &&
+    !m.buckets.some((b) => b.name.toLowerCase() === x.toLowerCase())
+  ) {
+    change(x + " added", () => addBucket(m, B(x, 0)));
     return;
   }
   if (a === "adjust") {
@@ -1231,7 +1087,7 @@ document.addEventListener("click", (ev) => {
       m.rent = cfg.value;
     }
     m.custom = true;
-    if (x === "new") m.buckets.push(b);
+    if (x === "new") addBucket(m, b);
     $("#d").close();
     save();
     return;
