@@ -61,8 +61,10 @@ const original = {
   entries: [],
   templates: { 2026: blank("2026"), 2027: blank("2027") },
 };
+const storageKey = "main-blank-v1:" + new URL("./", location.href).pathname;
+const previous = await req(db.transaction("s").objectStore("s").get("state"));
 let S =
-  (await req(db.transaction("s").objectStore("s").get("state"))) ||
+  (await req(db.transaction("s").objectStore("s").get(storageKey))) ||
   structuredClone(original);
 S.templates ??= structuredClone(original.templates);
 syncIncome(S);
@@ -91,7 +93,7 @@ const save = () => {
   const tx = db.transaction("s", "readwrite");
   tx.onabort = () =>
     alert("Local storage failed. Export a backup before closing.");
-  tx.objectStore("s").put(S, "state");
+  tx.objectStore("s").put(S, storageKey);
   $("#t").hidden = true;
   draw();
 };
@@ -264,7 +266,7 @@ function ring(b) {
 }
 function splitPanel(m, s) {
   const plan = s.total - s.unalloc;
-  return `<section class="splitBox"><div class="r"><b>Monthly plan</b><small>${asPct(plan, s.total)} allocated</small></div>
+  return `<section class="splitBox"><div class="r"><b>Monthly plan</b><small>${!plan && !s.total ? "0%" : asPct(plan, s.total)} allocated</small></div>
  <div class="splitTrack"><i style="width:${(100 * s.fixed.plan) / Math.max(1, s.total, plan)}%"></i><i style="width:${(100 * s.flex.plan) / Math.max(1, s.total, plan)}%"></i></div>
  ${detailLine("Group", "Budget", "Used")}${detailLine("Fixed", inr(s.fixed.plan), inr(s.fixed.used))}${detailLine("Flexible", inr(s.flex.plan), inr(s.flex.used))}
  <div class="r ${s.unalloc < 0 ? "over" : ""}"><span>${s.unalloc < 0 ? "Over budget by" : "Unallocated"}</span><b>${inr(Math.abs(s.unalloc))}</b></div></section>`;
@@ -300,7 +302,7 @@ function buckets(m, s) {
     items.length
       ? `<h2>${title}</h2><div class="tiles">${items.map(ring).join("")}</div>`
       : "";
-  return `<section class="summary"><div class="r"><span>${s.left < 0 ? "Monthly balance" : m.actual == null ? "Estimated balance" : "Left this month"}</span><b>${inr(s.left)}</b></div>
+  return `<section class="summary"><div class="r"><span>${s.total === 0 || s.left < 0 ? "Balance" : m.actual == null ? "Estimated balance" : "Left this month"}</span><b>${inr(s.left)}</b></div>
  <div class="stats"><span>Spent<b>${inr(s.spent)}</b></span><span>Saved<b>${inr(s.saved)}</b></span><span>Money out<b>${inr(s.out)}</b></span></div></section>
  ${splitPanel(m, s)}<button class="editMain" data-a="tab:plan">Edit budgets ${icon("arrow")}</button>
  ${s.loose ? '<button data-a="review">Uncategorised · ' + inr(s.loose) + "</button>" : ""}
@@ -467,7 +469,7 @@ function rollup(months) {
   for (const x of all)
     for (const r of x.rows) {
       const b = rows.get(r.id) || {
-        name: r.id === "savings" ? "Savings & investing" : r.name,
+        name: r.name,
         plan: 0,
         actual: 0,
         has: false,
@@ -596,9 +598,9 @@ function insights(m) {
   result.forEach((s) =>
     s.rows.forEach((r) =>
       groups.set(
-        r.id === "savings" ? "Savings & investing" : r.name,
+        r.name,
         (groups.get(r.name) ||
-          groups.get(r.id === "savings" ? "Savings & investing" : r.name) ||
+          groups.get(r.name) ||
           0) + (r.plan || 0),
       ),
     ),
@@ -651,7 +653,7 @@ function draw() {
       .join("")}<small>Pay for this month · ${inr(stipend(m))}</small>
 <label>Percentage budgets use<select id="basis"><option value="salary">Salary only</option><option value="all" ${m.includeOther ? "selected" : ""}>Salary + other income</option></select></label>${m.buckets.some(rentBucket) ? `<label><input type="checkbox" data-m="pg" ${m.pg ? "checked" : ""}> PG this month?</label><label>Monthly rent<br><input inputmode="decimal" data-m="rent" value="${m.rent / 100}"></label>` : ""}
 <h2>Payment apps</h2><label>Show first <select id="def">${opts(S.apps, app)}</select></label><button data-a="newapp">Add app</button>
-<div id="routes">${routes(m)}</div><h2>Backup</h2><button data-a="json">Export backup</button> <button data-a="csv">Download CSV</button><label>Restore from JSON<br><input type="file" id="file" accept=".json"></label>
+<div id="routes">${routes(m)}</div><h2>Backup</h2>${previous?'<button data-a="previous">Export previous version’s data</button>':""}<button data-a="json">Export backup</button> <button data-a="csv">Download CSV</button><label>Restore from JSON<br><input type="file" id="file" accept=".json"></label>
 <h2>Preview</h2>Data is stored on this device.`;
   const expanded = [...document.querySelectorAll("#v details[open]")].map(
     (el) => el.id,
@@ -729,8 +731,8 @@ function quick(m, s) {
     .reverse()
     .slice(0, 3);
   return `<header class="r"><strong><i></i>Pocket Split</strong><label class="monthpick">${label(ym)} ⌄<input id="ym" type="month" value="${ym}" aria-label="Month"></label></header>
-<section class="hero"><button data-a="tab:home" class="balance"><span>${s.left < 0 ? "Monthly balance" : m.actual == null ? "Estimated balance" : "Left this month"}</span><strong>${inr(s.left)}</strong></button>
-<div class="stats"><span>${m.actual == null ? "Expected pay" : "Salary"}<b>${inr(stipend(m))}</b></span><span>Other income<b>${inr(m.other)}</b></span><span>Money out<b>${inr(s.out)}</b></span></div>
+<section class="hero"><button data-a="tab:home" class="balance"><span>${s.total === 0 || s.left < 0 ? "Balance" : m.actual == null ? "Estimated balance" : "Left this month"}</span><strong>${inr(s.left)}</strong></button>
+<div class="stats"><span>${m.max === 0 && m.actual == null ? "Income" : m.actual == null ? "Expected pay" : "Salary"}<b>${inr(stipend(m))}</b></span><span>Other income<b>${inr(m.other)}</b></span><span>Money out<b>${inr(s.out)}</b></span></div>
 <div class="actions"><button class="primary" data-a="start">+ Add entry</button><button data-a="tab:plan">Edit budgets</button></div></section>
 ${
   fixed(m).length
@@ -745,7 +747,7 @@ ${
       }</section>`
     : m.buckets.length
       ? ""
-      : `<div class="r heading"><h2>My buckets</h2><button data-a="adjust:new">+ New bucket</button></div>${suggestions(m)}`
+      : `<div class="r heading"><h2>My buckets</h2><button data-a="adjust:new">+ New bucket</button></div>`
 }
 ${recent.length ? `<div class="r heading"><h2>Recent activity</h2><button data-a="tab:log">View all</button></div>${recent.map((e) => entry(m, e)).join("")}` : ""}`;
 }
@@ -1193,6 +1195,7 @@ document.addEventListener("click", (ev) => {
       save();
     }
   }
+  if(a==="previous" && previous) return file("previous-budget.json",JSON.stringify(previous),"application/json");
   if (a === "json")
     file("pocket-split-backup.json", JSON.stringify(S), "application/json");
   if (a === "csv")
@@ -1366,3 +1369,11 @@ document.addEventListener("visibilitychange", () => {
 draw();
 navigator.serviceWorker?.register("./sw.js");
 navigator.storage?.persist?.().catch(() => {});
+
+// Safari can ignore viewport scale limits. Leave single-finger scrolling alone.
+const preventScale = (event) => {
+  if (event.cancelable) event.preventDefault();
+};
+for (const gesture of ["gesturestart", "gesturechange"]) {
+  document.addEventListener(gesture, preventScale, { passive: false, capture: true });
+}

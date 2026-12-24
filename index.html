@@ -2,7 +2,7 @@
 <html lang="en">
   <meta charset="utf-8" /><meta
     name="viewport"
-    content="width=device-width,initial-scale=1,viewport-fit=cover"
+    content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
   />
   <meta name="apple-mobile-web-app-capable" content="yes" /><link
     rel="manifest"
@@ -1080,6 +1080,9 @@
       display: block;
     }
     .impact{background:#e6f1e9;color:#164937;padding:10px 12px;border-radius:12px;font-size:14px;margin:6px 0 14px}.legend{display:flex;gap:14px;font-size:12px}.legend span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;background:#183d33}.legend span:nth-child(2):before{background:#daa64f}.legend span:last-child:before{background:#27956a}.stats{font-size:11px}
+    /* Keep scrolling and rapid keypad taps independent of page zoom. */
+    html, body, body * { touch-action: pan-x pan-y !important; }
+    input, select, textarea { font-size: 16px !important; }
   </style>
   <main id="v"></main>
   <div id="t" role="status" class="c r" hidden></div>

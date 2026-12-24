@@ -16,3 +16,5 @@ New buckets default to no limit. Set a positive amount or percentage to pin a fi
 ## Data and use
 
 Use one tab at a time. Run node test.mjs before pushing. Monthly shortcuts follow the budget when income changes. Export a backup before changing browsers or resetting site data.
+
+This release starts a separate empty budget even on previously used devices. To recover earlier records on the same device, use Settings → Backup & restore → Export previous version’s data. Restoring a backup replaces the current budget.
