@@ -1,3 +1,4 @@
+const buildCommit = "LOCAL_BUILD";
 import {
   syncIncome,
   paise,
@@ -360,7 +361,7 @@ function decorate(m) {
           return `<details id="panel-${id}"><summary>${icon(ico)}<span>${title}<small>${esc(sub)}</small></span>${icon("arrow")}</summary><div class="fields">${id === "fixed" ? marker : ""}${content}</div></details>`;
         })
         .join("") +
-      "<footer>Saved on this device only</footer>";
+      `<footer>Saved on this device only<span class="commit-id">${buildCommit === "LOCAL_BUILD" ? "Local build" : "Commit " + buildCommit.slice(0, 7)}</span></footer>`;
   }
 }
 let period = "month",
