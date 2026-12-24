@@ -217,7 +217,7 @@ function adjust(m, index) {
  <label>Purpose<select id="purpose">${opts(["Spending", "Saving"], b.type)}</select></label>
  <label style="display:flex;align-items:center;gap:8px"><input style="min-height:18px;width:18px" type="checkbox" id="pin" ${b.group === "Fixed" ? "checked" : ""}> Pin as a fixed payment on Home</label>
  ${fresh ? "<small>Available this month and in future months.</small>" : ""}<small id="error" role="alert"></small><button class="primary" data-a="commit:${index}">${fresh ? "Create bucket" : "Save budget"}</button>
- ${fresh ? "" : `<details><summary>Hide bucket ${icon("arrow")}</summary><div class="fields">This month’s budget and shortcut will disappear. Payments stay in Activity.<button data-a="hide:${index}">Hide ${esc(b.name)}</button></div></details>`}`;
+ ${fresh ? "" : `<details><summary>Hide bucket ${icon("arrow")}</summary><div class="fields hide-action"><p>Hide this bucket for ${label(ym)}. Past payments stay in Activity.</p><button data-a="hide:${index}">Hide for ${label(ym)}</button></div></details>`}`;
   if (!d.open) d.showModal();
   d.scrollTop = 0;
   $("#bv").oninput = calcResult;
@@ -239,6 +239,7 @@ function calcResult() {
       (rule === "pct" || amount > 0) &&
       Number.isSafeInteger(amount) &&
       (rule !== "pct" || n <= 100));
+  $("#result").hidden = rule === "none";
   $("#result").textContent =
     rule === "none"
       ? "Track payments without a limit."
@@ -608,7 +609,7 @@ function insights(m) {
   );
   return (
     header +
-    `<label>Start month<input id="yearStart" type="month" value="${yearStart}"></label><div class="summary"><small>${label(k)} – ${label(keys.at(-1))} · Planned income</small><strong>${inr(inc)}</strong>${row("Allocated", inr(inc - free))}${row(free < 0 ? "Over budget by" : "Unallocated", inr(Math.abs(free)))}</div>
+    `<div class="r">Start month${monthControl(yearStart,"yearStart")}</div><div class="summary"><small>${label(k)} – ${label(keys.at(-1))} · Planned income</small><strong>${inr(inc)}</strong>${row("Allocated", inr(inc - free))}${row(free < 0 ? "Over budget by" : "Unallocated", inr(Math.abs(free)))}</div>
  <p><small>Includes your monthly budget changes.</small></p>
  <div class="c">${[...groups]
    .filter(([, v]) => v)
@@ -617,6 +618,10 @@ function insights(m) {
  <details><summary>Monthly plan · tap to edit</summary>${planned.map((t, i) => `<button class="budgetLine" data-a="monthplan:${t.ym}">${label(t.ym)} <b>${inr(result[i].unalloc)} free</b> ›</button>`).join("")}</details>
  <h2>Recorded · ${recorded.length} of 12 months</h2><small>Missing months are excluded from totals.</small>${recorded.length ? trend(recorded) + rollup(recorded) : ""}`
   );
+}
+
+function monthControl(value, id = "ym") {
+  return `<label class="monthpick"><span aria-hidden="true">${label(value)} ⌄</span><input id="${id}" type="month" value="${value}" aria-label="${id==="ym"?"Month":"Start month"}"></label>`;
 }
 
 function draw() {
@@ -630,16 +635,12 @@ function draw() {
     );
   const m = month(),
     s = summary(m, S.entries);
-  let h = `<div class="r page"><strong>${{ insights: "Insights", set: "Settings", plan: "Budgets", log: "Activity", home: "Buckets" }[tab]}</strong><label><input type="month" id="ym" value="${ym}" aria-label="Month"></label></div>`;
+  const showMonth = !(tab === "insights" && period !== "month" || tab === "log" && span !== "one");
+  let h = `<div class="r page"><strong>${{ insights: "Insights", set: "Settings", plan: "Budgets", log: "Activity", home: "Buckets" }[tab]}</strong>${showMonth ? monthControl(ym) : ""}</div>`;
   if (tab === "quick") h = quick(m, s);
   if (tab === "home") h += buckets(m, s);
   if (tab === "plan") h += planner(m, s);
   if (tab === "log") h += activity();
-  if (
-    (tab === "insights" && period !== "month") ||
-    (tab === "log" && span !== "one")
-  )
-    h = h.replace(/<label><input type="month".*?<\/label>/, "");
   if (tab === "insights") h += insights(m);
   if (tab === "set")
     h += `<button class="p" data-a="tab:plan">Edit budgets</button><h2>Income</h2>${[
@@ -731,7 +732,7 @@ function quick(m, s) {
     .filter((e) => e.ym === ym)
     .reverse()
     .slice(0, 3);
-  return `<header class="r"><strong><i></i>Pocket Split</strong><label class="monthpick">${label(ym)} ⌄<input id="ym" type="month" value="${ym}" aria-label="Month"></label></header>
+  return `<header class="r"><strong><i></i>Pocket Split</strong>${monthControl(ym)}</header>
 <section class="hero"><button data-a="tab:home" class="balance"><span>${s.total === 0 || s.left < 0 ? "Balance" : m.actual == null ? "Estimated balance" : "Left this month"}</span><strong>${inr(s.left)}</strong></button>
 <div class="stats"><span>${m.max === 0 && m.actual == null ? "Income" : m.actual == null ? "Expected pay" : "Salary"}<b>${inr(stipend(m))}</b></span><span>Other income<b>${inr(m.other)}</b></span><span>Money out<b>${inr(s.out)}</b></span></div>
 <div class="actions"><button class="primary" data-a="start">+ Add entry</button><button data-a="tab:plan">Edit budgets</button></div></section>

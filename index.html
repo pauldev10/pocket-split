@@ -595,10 +595,7 @@
     .page strong {
       font-size: 21px;
     }
-    .page input {
-      width: 155px;
-      font-size: 13px;
-    }
+    .page { min-height: 60px; }
     .tiles {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -891,7 +888,18 @@
       font-size: 11px;
       padding-inline: 0;
     }
+    .monthpick:focus-within { outline: 2px solid var(--in); }
     .monthpick {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 12px;
+      overflow: hidden;
+      white-space: nowrap;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
       position: relative;
       cursor: pointer;
       font-size: 14px;
@@ -900,6 +908,12 @@
       font-weight: 650;
     }
     .monthpick input {
+      appearance: none;
+      -webkit-appearance: none;
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
       opacity: 0;
       position: absolute;
       inset: 0;
@@ -1171,6 +1185,10 @@
       font-size: 10px;
       margin-top: 2px;
     }
+    .hide-action { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
+    .hide-action p { margin:0; color:var(--mute); line-height:1.5; }
+    .hide-action button { width:100%; margin:0; color:var(--in); background:#edf5f0; }
+    #result:not([hidden]) { margin:10px 0; }
   </style>
   <main id="v"></main>
   <div id="t" role="status" class="c r" hidden></div>
