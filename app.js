@@ -69,8 +69,19 @@ let S =
   structuredClone(original);
 S.templates ??= structuredClone(original.templates);
 syncIncome(S);
+// A future plan can start before the calendar reaches its first month.
+function openingMonth(state) {
+  const current = local().slice(0, 7);
+  const currentPlan = state.months.find(m => m.ym === current);
+  const template = planFor(state,current);
+  if ((currentPlan ?? template)?.buckets.length || currentPlan?.custom ||
+      currentPlan?.recorded || currentPlan?.actual != null || currentPlan?.max ||
+      currentPlan?.other || state.entries.some(e => e.ym === current)) return current;
+  return Object.keys(state.plans||{}).filter(k=>k>current).sort()[0] ?? state.months.filter(m => m.ym > current && m.buckets.some(b => !b.archived))
+    .map(m => m.ym).sort()[0] ?? current;
+}
 let tab = "quick",
-  ym = local().slice(0, 7),
+  ym = openingMonth(S),
   amt = "",
   app = S.defaultApp || "Not specified",
   undo;
@@ -157,25 +168,95 @@ const entry = (m, e) =>
 const base = (m) => (m.includeOther ? income(m) : stipend(m));
 const basis = (m) => (m.includeOther ? "total income" : "salary");
 const rentBucket = (b) => /^rent(-|$)/.test(b.id);
-function addBucket(m, b) {
-  m.custom = true;
+function planFor(state,k) {
+  const key=Object.keys(state.plans||{}).filter(x=>x<=k).sort().at(-1);
+  return state.plans?.[key] ?? state.templates[k<"2027-01"?"2026":"2027"];
+}
+function planFrom(m) {
+  return {...blank(m.ym),max:m.max,pg:m.pg,rent:m.rent,includeOther:m.includeOther,buckets:structuredClone(m.buckets)};
+}
+function logPlan(action,key=ym) {
+  (S.planLog??=[]).push({ym:key,at:local(),action});
+}
+function planHistory(all=false) {
+  const items=(S.planLog||[]).filter(e=>all||e.ym===ym).reverse();
+  if(!items.length)return "";
+  return `<details id="changes"><summary>Plan changes (${items.length}) ${icon("arrow")}</summary>
+  <div class="fields">${items.map(e=>`<div class="changeLine">${esc(e.action)}<small>For ${label(e.ym)} · Logged ${esc(stamp(e.at))}</small></div>`).join("")}</div></details>`;
+}
+function checkPlans(plans) {
+  return Array.isArray(plans) && plans.length>0 && new Set(plans.map(t=>t.ym)).size===plans.length &&
+    plans.every(t=>/^\d{4}-(0[1-9]|1[012])$/.test(t.ym) &&
+      [t.max,t.rent].every(v=>Number.isSafeInteger(v)&&v>=0) &&
+      typeof t.pg==="boolean" && typeof t.includeOther==="boolean" &&
+      Array.isArray(t.buckets) && new Set(t.buckets.map(b=>b.id)).size===t.buckets.length &&
+      t.buckets.every(b=>typeof b.id==="string" && /^[a-z0-9_-]+$/i.test(b.id) &&
+        typeof b.name==="string" && b.name.trim() && ["Fixed","Flexible"].includes(b.group) &&
+        ["Spending","Saving"].includes(b.type) && ["none","fixed","pct"].includes(b.rule) &&
+        Number.isFinite(b.value) && b.value>=0 && (b.rule!=="pct"||b.value<=100) &&
+        (b.rule!=="fixed"||Number.isSafeInteger(b.value))));
+}
+function importPlans(d) {
+  if(d.version!==1 || !checkPlans(d.plans) || !Array.isArray(d.apps) ||
+      !d.apps.every(a=>typeof a==="string") || !d.apps.includes(d.defaultApp)) throw Error();
+  const plans=d.plans.sort((a,b)=>a.ym.localeCompare(b.ym));
+  const start=plans[0].ym;
+  const keep=t=>t.ym<start || t.custom || present(t) || t.leave;
+  const kept=S.months.filter(t=>t.ym>=start && keep(t));
+  const description=plans.map(t=>label(t.ym)+" · "+inr(t.max)+" · "+t.buckets.filter(b=>!b.archived).length+" buckets").join("\n");
+  if(!confirm("Replace recurring plans from "+label(start)+"?\n"+description+
+    "\nAll payments stay. Months with activity or manual changes keep their budgets ("+kept.length+")."))return;
+  change("Plans imported",()=>{
+    const clean=!S.entries.length && !S.months.some(m=>m.custom) && S.apps.length<=2;
+    S.plans=Object.fromEntries(Object.entries(S.plans||{}).filter(([k])=>k<start));
+    for(const t of plans) {
+      S.plans[t.ym]=planFrom(t);
+      logPlan("Imported recurring plan · "+inr(t.max),t.ym);
+    }
+    S.months=S.months.filter(keep);
+    if(!clean) S.main ??= S.apps[0];
+    S.apps=[...new Set([...d.apps,...S.apps])];
+    if(clean) app=S.defaultApp=d.defaultApp;
+    ym=local().slice(0,7)<start?start:local().slice(0,7);
+    tab="home";
+    yearStart=ym.slice(0,4)+"-01";
+    window.scrollTo(0,0);
+  });
+}
+function addBucket(m,b,repeat) {
+  m.custom=true;
+  if(!repeat)b.once=true;
   m.buckets.push(b);
-  // Keep new categories available in later months, including across New Year.
-  const add = (t) => {
-    if (
-      !t.buckets.some(
-        (z) => z.id === b.id || z.name.toLowerCase() === b.name.toLowerCase(),
-      )
-    )
+  if(!repeat)return;
+  const add=t=>{
+    if(!t.buckets.some(z=>z.id===b.id||!z.removed && z.name.toLowerCase()===b.name.toLowerCase()))
       t.buckets.push(structuredClone(b));
   };
-  for (const [year, t] of Object.entries(S.templates))
-    if (year >= yearKey(m.ym)) add(t);
-  for (const t of S.months) if (t.ym > m.ym) add(t);
+  S.plans ??= {};
+  S.plans[m.ym] ??= fresh(m.ym);
+  for(const [k,t] of Object.entries(S.plans))if(k>=m.ym)add(t);
+  for(const t of S.months)if(t.ym>m.ym)add(t);
+}
+function removeBucket(m, item) {
+  // Keep a historical category only where an entry still references it.
+  const paid = new Set(S.entries.filter(e=>e.dir==="out" && e.bucket===item.id).map(e=>e.ym));
+  const without = b => b.id !== item.id;
+  S.plans ??= {};
+  // Start a new plan here so earlier months still use the original defaults.
+  S.plans[m.ym] ??= fresh(m.ym);
+  for (const [key,plan] of Object.entries(S.plans)) {
+    if (key>=m.ym) plan.buckets=plan.buckets.filter(without);
+  }
+  for (const t of S.months) {
+    if(t.ym<m.ym) continue;
+    t.buckets=t.buckets.flatMap(b=>without(b) ? [b] :
+      paid.has(t.ym) ? [{...b, archived:true, removed:true}] : []);
+  }
+  logPlan("Removed "+item.name+" · This and future months");
 }
 function hiddenBuckets(m){
- const hidden=m.buckets.map((b,i)=>b.archived?`<button class="budgetLine" data-a="restore:${i}">${esc(b.name)}<b>Restore</b></button>`:"").filter(Boolean);
- return hidden.length?`<details><summary>Hidden this month (${hidden.length}) ${icon("arrow")}</summary><div class="fields">${hidden.join("")}</div></details>`:"";
+ const hidden=m.buckets.map((b,i)=>b.archived&&!b.removed?`<button class="budgetLine" data-a="restore:${i}">${esc(b.name)}<b>Restore</b></button><button class="removeBucket" data-a="remove:${i}">Remove ${esc(b.name)}</button>`:"").filter(Boolean);
+ return hidden.length?`<details><summary>Skipped this month (${hidden.length}) ${icon("arrow")}</summary><div class="fields">${hidden.join("")}</div></details>`:"";
 }
 function adjust(m, index) {
   const fresh = index === "new",
@@ -202,8 +283,8 @@ function adjust(m, index) {
  <div class="calcResult" id="result"></div>
  <label>Purpose<select id="purpose">${opts(["Spending", "Saving"], b.type)}</select></label>
  <label style="display:flex;align-items:center;gap:8px"><input style="min-height:18px;width:18px" type="checkbox" id="pin" ${b.group === "Fixed" ? "checked" : ""}> Fixed payment · show first on Home</label></div></details>
- ${fresh ? "<small>No limit unless you set one.</small>" : ""}<small id="error" role="alert"></small><button class="primary" data-a="commit:${index}">${fresh ? "Create bucket" : "Save changes"}</button>
- ${fresh ? "" : `<details><summary>Hide bucket ${icon("arrow")}</summary><div class="fields hide-action"><p>Hide this bucket for ${label(ym)}. Past payments stay in Activity.</p><button data-a="hide:${index}">Hide for ${label(ym)}</button></div></details>`}`;
+ ${fresh ? '<label>Use in<select id="repeat"><option value="future">This and future months</option><option value="once">This month only</option></select></label>' : '<small>Changes apply to '+label(ym)+' only.</small>'}<small id="error" role="alert"></small><button class="primary" data-a="commit:${index}">${fresh ? "Create bucket" : "Save changes"}</button>
+ ${fresh ? "" : `<details><summary>Skip this month ${icon("arrow")}</summary><div class="fields hide-action"><p>Remove the budget and shortcut for ${label(ym)}. Past payments stay in Activity.</p><button data-a="hide:${index}">Skip ${label(ym)}</button></div></details><button class="removeBucket" data-a="remove:${index}">Remove bucket</button>`}`;
   if (!d.open) d.showModal();
   d.scrollTop = 0;
   $("#bv").oninput = calcResult;
@@ -293,12 +374,12 @@ function buckets(m, s) {
   const limited=rows.filter(b=>b.plan!=null);
   const loose=s.loose?`<button class="review" data-a="review">${inr(s.loose)} without a bucket · Review</button>`:"";
   const add='<button class="editMain" data-a="adjust:new">+ New bucket</button>';
-  if(!rows.length)return `<section class="empty"><h2>${m.buckets.length?"No active buckets":"Create your first bucket"}</h2><p>Group related payments under a name you choose. A monthly limit is optional.</p>${add}</section>${loose}${hiddenBuckets(m)}`;
-  return `${add}${loose}${limited.length?splitPanel(m,s):""}
+  if(!rows.length)return `<section class="empty"><h2>${m.buckets.some(b=>!b.removed)?"No active buckets":"Create your first bucket"}</h2><p>Group related payments under a name you choose. A monthly limit is optional.</p>${add}</section>${loose}${hiddenBuckets(m)}`;
+  return `${add}${loose}${hiddenBuckets(m)}${limited.length?splitPanel(m,s):""}
   ${group("Fixed",limited.filter(b=>b.group==="Fixed"))}
   ${group("Flexible",limited.filter(b=>b.group!=="Fixed"))}
   ${group(limited.length?"No limit":"My buckets",rows.filter(b=>b.plan==null))}
-  ${hiddenBuckets(m)}`;
+  `;
 }
 function decorate(m) {
   const root = $("#v");
@@ -307,7 +388,7 @@ function decorate(m) {
     const panels = [
       [
         "salary",
-        m.buckets.some(rentBucket) ? "Salary & rent" : "Income",
+        m.buckets.some(b=>!b.removed && rentBucket(b)) ? "Salary & rent" : "Income",
         inr(stipend(m)),
         "quick",
         "<h2>Income</h2>",
@@ -360,10 +441,8 @@ const label = (k) =>
 const asPct = (a, b) =>
   b ? ((100 * a) / b).toFixed(1).replace(/\.0$/, "") + "%" : "—";
 const totalOf = (arr, k) => arr.reduce((n, a) => n + a[k], 0);
-const yearKey = (k) => (k < "2027" ? "2026" : "2027");
 function fresh(k) {
-  const t = structuredClone(S.templates[yearKey(k)]);
-  return { ...t, ym: k, recorded: false };
+  return {...structuredClone(planFor(S,k)),ym:k,recorded:false};
 }
 function present(m) {
   return (
@@ -426,7 +505,7 @@ function matches() {
     .reverse()
     .sort((a, b) => b.ym.localeCompare(a.ym));
   return (
-    `<small>${list.length} entries · ${inr(
+    `<small>${list.length} ${list.length===1?"entry":"entries"} · ${inr(
       totalOf(
         list.filter((e) => e.dir === "out"),
         "amount",
@@ -546,7 +625,7 @@ function insights(m) {
   const recorded = all.filter((t) => keys.includes(t.ym)),
     planned = keys.map((k) => {
       const t = S.months.find((m) => m.ym === k);
-      return t?.custom ? t : fresh(k);
+      return t ?? fresh(k);
     });
   const header = segment(
     "period",
@@ -603,9 +682,9 @@ function insights(m) {
 }
 
 function monthControl(value, id = "ym") {
-  return `<label class="monthpick"><span aria-hidden="true">${label(value)} ⌄</span><input id="${id}" type="month" value="${value}" aria-label="${id==="ym"?"Month":"Start month"}"></label>`;
+  const picker = `<label class="monthpick"><span aria-hidden="true">${label(value)} ⌄</span><input id="${id}" type="month" value="${value}" aria-label="${id==="ym"?"Month":"Start month"}"></label>`;
+  return id!=="ym"?picker:`<div class="monthNav"><button data-a="step:-1" aria-label="Previous month">‹</button>${picker}<button data-a="step:1" aria-label="Next month">›</button></div>`;
 }
-
 function draw() {
   document
     .querySelectorAll("nav button")
@@ -620,9 +699,9 @@ function draw() {
   const showMonth = !(tab === "insights" && period !== "month" || tab === "log" && span !== "one");
   let h = `<div class="r page"><strong>${{ insights: "Insights", set: "Settings", log: "Activity", home: "Buckets" }[tab]}</strong>${showMonth ? monthControl(ym) : ""}</div>`;
   if (tab === "quick") h = quick(m, s);
-  if (tab === "home") h += buckets(m, s);
+  if (tab === "home") h += buckets(m, s) + planHistory();
 
-  if (tab === "log") h += activity();
+  if (tab === "log") h += activity() + planHistory(span === "all");
   if (tab === "insights") h += insights(m);
   if (tab === "set")
     h += `<button class="p" data-a="tab:home">Buckets</button><h2>Income</h2>${[
@@ -635,9 +714,9 @@ function draw() {
           `<label>${l}<br><input inputmode="decimal" data-m="${k}" value="${m[k] == null ? "" : m[k] / 100}"></label>`,
       )
       .join("")}<small>Pay for this month · ${inr(stipend(m))}</small>
-<label>Percentage budgets use<select id="basis"><option value="salary">Salary only</option><option value="all" ${m.includeOther ? "selected" : ""}>Salary + other income</option></select></label>${m.buckets.some(rentBucket) ? `<label><input type="checkbox" data-m="pg" ${m.pg ? "checked" : ""}> PG this month?</label><label>Monthly rent<br><input inputmode="decimal" data-m="rent" value="${m.rent / 100}"></label>` : ""}
+<label>Percentage budgets use<select id="basis"><option value="salary">Salary only</option><option value="all" ${m.includeOther ? "selected" : ""}>Salary + other income</option></select></label>${m.buckets.some(b=>!b.removed && rentBucket(b)) ? `<label><input type="checkbox" data-m="pg" ${m.pg ? "checked" : ""}> PG this month?</label><label>Monthly rent<br><input inputmode="decimal" data-m="rent" value="${m.rent / 100}"></label>` : ""}
 <h2>Payment apps</h2><label>Show first <select id="def">${opts(S.apps, app)}</select></label><button data-a="newapp">Add app</button>
-<div id="routes">${routes(m)}</div><h2>Backup</h2>${previous?'<button data-a="previous">Export previous version’s data</button>':""}<button data-a="json">Export backup</button> <button data-a="csv">Download CSV</button><label>Restore from JSON<br><input type="file" id="file" accept=".json"></label>
+<div id="routes">${routes(m)}</div><h2>Backup</h2><label>Import monthly plans<input id="plansFile" type="file" accept=".json,application/json"></label><small>Keeps payments and months you edited.</small>${previous?'<button data-a="previous">Export previous version’s data</button>':""}<button data-a="json">Export backup</button> <button data-a="csv">Download CSV</button><label>Restore from JSON<br><input type="file" id="file" accept=".json"></label>
 <h2>Preview</h2>Data is stored on this device.`;
   const expanded = [...document.querySelectorAll("#v details[open]")].map(
     (el) => el.id,
@@ -886,7 +965,7 @@ function record(amount, bucket, method, kind, shortcut = false) {
 function editor(e) {
   const m = month(e.ym);
   open(
-    `<label>Amount ₹<br><input id="ea" inputmode="decimal" value="${e.amount / 100}"></label><label>Date and time<br><input id="ed" type="datetime-local" value="${esc(e.date?.length === 10 ? e.date + "T00:00" : e.date || "")}"></label>${e.dir === "out" ? `<label>Bucket<br><select id="eb"><option value="">Uncategorised</option>${m.buckets.map((b) => `<option value="${esc(b.id)}" ${b.id === e.bucket ? "selected" : ""}>${esc(b.name)}</option>`).join("")}</select></label>` : ""}<label>App used<br><select id="ep">${opts(S.apps, e.app)}</select></label><label>Note<br><input id="en" value="${esc(e.note)}"></label><button class="p" data-a="keep:${esc(e.id)}">Save changes</button> <button data-a="del:${esc(e.id)}">Delete</button> `,
+    `<label>Amount ₹<br><input id="ea" inputmode="decimal" value="${e.amount / 100}"></label><label>Date and time<br><input id="ed" type="datetime-local" value="${esc(e.date?.length === 10 ? e.date + "T00:00" : e.date || "")}"></label>${e.dir === "out" ? `<label>Bucket<br><select id="eb"><option value="">Uncategorised</option>${m.buckets.filter(b=>!b.removed || b.id===e.bucket).map((b) => `<option value="${esc(b.id)}" ${b.id === e.bucket ? "selected" : ""}>${esc(b.name)}</option>`).join("")}</select></label>` : ""}<label>App used<br><select id="ep">${opts(S.apps, e.app)}</select></label><label>Note<br><input id="en" value="${esc(e.note)}"></label><button class="p" data-a="keep:${esc(e.id)}">Save changes</button> <button data-a="del:${esc(e.id)}">Delete</button> `,
   );
 }
 function file(n, text, type) {
@@ -904,6 +983,13 @@ document.addEventListener("click", (ev) => {
   const [a, x, y] = el.dataset.a.split(":"),
     m = month(),
     e = S.entries.find((z) => z.id === x);
+  if(a==="step"){
+    const d=new Date(ym+"-01T12:00:00");
+    d.setMonth(d.getMonth()+Number(x));
+    ym=local(d).slice(0,7);
+    save();
+    return;
+  }
   if (a === "period" || a === "span") {
     if (a === "period") period = x;
     else span = x;
@@ -933,7 +1019,7 @@ document.addEventListener("click", (ev) => {
     return;
   }
   if (a === "template") {
-    const copy = fresh(ym);
+
     open(
       `<h2>Restore monthly defaults?</h2><p>This resets the selected month’s limits. Income and logged transactions stay unchanged.</p><button data-a="use" class="p">Restore defaults</button>`,
     );
@@ -943,12 +1029,13 @@ document.addEventListener("click", (ev) => {
     const t = fresh(ym);
     $("#d").close();
     change("Template applied", () => {
+      logPlan("Restored monthly defaults");
       for (const b of m.buckets)
         if (
           !t.buckets.some((z) => z.id === b.id) &&
           S.entries.some((e) => e.ym === ym && e.bucket === b.id)
         )
-          t.buckets.push({ ...b, rule: "none", value: 0, group: "Flexible" });
+          t.buckets.push(b.removed ? {...b} : { ...b, rule: "none", value: 0, group: "Flexible" });
       Object.assign(m, {
         buckets: t.buckets,
         rent: t.rent,
@@ -960,25 +1047,25 @@ document.addEventListener("click", (ev) => {
     return;
   }
   if (a === "templateSave") {
-    const y = yearKey(ym);
-    if (
-      confirm(
-        "Use these budgets and rent for new " +
-          y +
-          " months? Existing records stay unchanged.",
-      )
-    )
-      change("Template updated", () => {
-        Object.assign(S.templates[y], {
-          buckets: structuredClone(m.buckets),
-          rent: m.rent,
-          pg: m.pg,
-          includeOther: m.includeOther,
-          max: m.max,
+    const next = new Date(ym+"-01T12:00:00");
+    next.setMonth(next.getMonth()+1);
+    const start=local(next).slice(0,7);
+    const stop=Object.keys(S.plans||{}).sort().find(k=>k>=start);
+    if(stop===start) return alert("A different plan starts in "+label(start)+". Edit that month instead.");
+    if(confirm("Use this salary and these budgets from "+label(start)+(stop?" until "+label(stop):" onward")+"? Skipped buckets return. Months with entries or edits stay unchanged."))
+      change("Defaults saved",()=>{
+        const t=planFrom(m);
+        t.ym=start;
+        const basePlan=planFor(S,ym);
+        t.buckets=t.buckets.flatMap(b=>{
+          if(b.once || b.removed)return [];
+          if(!b.archived)return [b];
+          const original=basePlan.buckets.find(x=>x.id===b.id);
+          return original?[structuredClone(original)]:[];
         });
-        S.months = S.months.filter(
-          (t) => t.ym === ym || t.custom || present(t),
-        );
+        (S.plans??={})[start]=t;
+        S.months=S.months.filter(t=>t.ym<start || (stop && t.ym>=stop) || t.custom || present(t) || t.leave);
+        logPlan("Saved defaults from "+label(start));
       });
     return;
   }
@@ -1048,7 +1135,7 @@ document.addEventListener("click", (ev) => {
       !n ||
       !cfg ||
       m.buckets.some(
-        (b, i) => String(i) !== x && b.name.toLowerCase() === n.toLowerCase(),
+        (b, i) => !b.removed && String(i) !== x && b.name.toLowerCase() === n.toLowerCase(),
       )
     ) {
       $("#error").textContent = "Choose a different name or check your limit.";
@@ -1058,6 +1145,7 @@ document.addEventListener("click", (ev) => {
       x === "new"
         ? { ...B(n, 0), id: Math.random().toString(36).slice(2) }
         : m.buckets[x];
+    const before = x==="new" ? "" : b.name+" · "+(budget(m,b)==null?"No limit":inr(budget(m,b)));
     Object.assign(b, cfg, {
       name: n,
       type: $("#purpose").value,
@@ -1068,17 +1156,40 @@ document.addEventListener("click", (ev) => {
       m.rent = cfg.value;
     }
     m.custom = true;
-    if (x === "new") addBucket(m, b);
+    const repeat=x==="new" && $("#repeat").value==="future";
+    if(x==="new")addBucket(m,b,repeat);
+    const ruleText=cfg.rule==="pct"?cfg.value+"%":cfg.rule==="fixed"?inr(cfg.value):"No limit";
+    logPlan((before?"Edited "+before+" → ":"Added ")+b.name+" · "+ruleText+(repeat?" · Recurring":" · This month only"));
     if($("#bn").dataset.entry){save();chosen=b.id;stage=paise(amt)>0?"pay":"amount";sheet();return}
     $("#d").close();
     save();
     return;
   }
+  if (a==="remove" || a==="confirmRemove") {
+    const item=m.buckets[x];
+    if(!item || item.removed)return;
+    if(a==="remove"){
+      open(`<h2>Remove ${esc(item.name)}?</h2>
+        <p>This removes the bucket and its budget from ${label(ym)} onward. Earlier months and recorded payments stay in place.</p>
+        <button class="removeBucket confirmRemove" data-a="confirmRemove:${x}">Remove bucket</button>`);
+      $("#d").scrollTop=0;
+      $("#d [data-a=close]").textContent="Cancel";
+      $("#d [data-a=close]").focus();
+      return;
+    }
+    $("#d").close();
+    tab="home";
+    change("Bucket removed",()=>removeBucket(m,item));
+    return;
+  }
   if (a === "hide" || a === "restore") {
     if (a === "hide") tab = "home";
-    change(a === "hide" ? "Bucket hidden" : "Bucket restored", () => {
+    change(a === "hide" ? "Skipped this month" : "Bucket restored", () => {
       m.custom = true;
-      m.buckets[x].archived = a === "hide";
+      const item=m.buckets[x];
+      const limit=budget(m,{...item,archived:false});
+      logPlan((a==="hide"?"Skipped ":"Restored ")+item.name+" · "+(limit==null?"No limit":inr(limit)));
+      item.archived = a === "hide";
     });
     $("#d").close();
     return;
@@ -1115,7 +1226,7 @@ document.addEventListener("click", (ev) => {
   }
   if (a === "bucket")
     open(
-      `<h2>${esc(name(m, x))}</h2><button data-a="adjust:${m.buckets.findIndex((b) => b.id === x)}">Edit bucket</button>${
+      `<h2>${esc(name(m, x))}</h2>${m.buckets.find(b=>b.id===x)?.removed ? "<small>Removed bucket</small>" : `<div class="r"><button data-a="adjust:${m.buckets.findIndex(b=>b.id===x)}">Edit bucket</button><button class="removeBucket" data-a="remove:${m.buckets.findIndex(b=>b.id===x)}">Remove</button></div>`}${
         S.entries
           .filter((z) => z.ym === ym && z.bucket === x)
           .map((z) => entry(m, z))
@@ -1235,6 +1346,7 @@ document.addEventListener("change", async (ev) => {
   }
   if (t.dataset.m || t.id === "basis") m.custom = true;
   if (t.id === "basis") {
+    logPlan("Percentage basis · "+(t.value==="all"?"Total income":"Salary"));
     m.includeOther = t.value === "all";
     save();
     return;
@@ -1277,6 +1389,7 @@ document.addEventListener("change", async (ev) => {
         latest.amount = value;
       } else m.baseActual = value;
     }
+    logPlan(({max:"Monthly salary",actual:"Salary received",rent:"Rent",leave:"Leave deduction",pg:"PG"})[k]+" · "+(k==="pg"?(t.checked?"On":"Off"):t.value===""?"Reset":inr(paise(t.value))));
     m[k] =
       k === "pg"
         ? t.checked
@@ -1285,10 +1398,15 @@ document.addEventListener("change", async (ev) => {
           : paise(t.value) || 0;
     save();
   }
-  if (t.id === "file" && t.files[0])
+  if (["file","plansFile"].includes(t.id) && t.files[0])
     try {
       let d = JSON.parse(await t.files[0].text());
+      t.value="";
+      if (d.format==="pocket-split-plans") return importPlans(d);
+      if(t.id==="plansFile")return alert("Choose a monthly plan file. For a full backup, use Restore from JSON.");
       if (d.version === 1) d = fromV1(d);
+      if(d.plans && Object.keys(d.plans).length && (!checkPlans(Object.values(d.plans)) || Object.entries(d.plans).some(([k,t])=>k!==t.ym)))throw 0;
+      if(d.planLog && (!Array.isArray(d.planLog)||d.planLog.some(e=>typeof e.action!=="string"||typeof e.at!=="string"||typeof e.ym!=="string")))throw 0;
       if (d.months) d.months.forEach((m) => (m.includeOther ??= true));
       if (
         d.version !== 2 ||
@@ -1331,6 +1449,10 @@ document.addEventListener("change", async (ev) => {
           throw 0;
         syncIncome(d);
         S = d;
+        ym = openingMonth(S);
+        yearStart = ym.slice(0, 4) + "-01";
+        tab = "quick";
+        window.scrollTo(0, 0);
         undo = null;
         app = S.defaultApp || "Not specified";
         save();
@@ -1339,8 +1461,12 @@ document.addEventListener("change", async (ev) => {
       alert("That file is not a valid backup. Nothing was changed.");
     }
 });
+let calendarMonth=local().slice(0,7);
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && tab === "quick" && ym !== local().slice(0, 7)) {
+  const now=local().slice(0,7);
+  if (!document.hidden && now!==calendarMonth) {
+    if(ym===calendarMonth && !$("#d").open) { ym=now;yearStart=ym.slice(0,4)+"-01"; }
+    calendarMonth=now;
     chosen = "";
     draw();
   }

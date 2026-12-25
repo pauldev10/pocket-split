@@ -1,5 +1,5 @@
 const prefix = "pocket-split:" + self.registration.scope + ":";
-const version = prefix + "2027.10-LOCAL_BUILD";
+const version = prefix + "2027.13-LOCAL_BUILD";
 const files = [
   "./",
   "index.html",
