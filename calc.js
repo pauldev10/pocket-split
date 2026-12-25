@@ -36,17 +36,64 @@ function summary(m, entries) {
       a = r.reduce((t, x) => t + x.actual, 0) + (g === "Flexible" ? loose : 0);
     return { plan: p, used: a, left: p - a };
   };
+  const fixed = group("Fixed"),
+    flex = group("Flexible");
+  const pending = rows.reduce(
+    (n, b) =>
+      n + (b.group === "Fixed" ? Math.max(0, (b.plan || 0) - b.actual) : 0),
+    0,
+  );
+  const available = total - out - pending;
+  const pools = (m.groups || []).map((g) => {
+    const children = rows.filter(
+      (b) => b.group !== "Fixed" && b.parent === g.id,
+    );
+    const plan =
+      g.rule === "fixed"
+        ? g.value
+        : g.rule === "pct"
+          ? Math.round((total * g.value) / 100)
+          : g.rule === "rest"
+            ? 0
+            : children.reduce((n, b) => n + (b.plan || 0), 0);
+    return { ...g, plan, used: children.reduce((n, b) => n + b.actual, 0) };
+  });
+  const solo = rows.filter(
+    (b) => b.group !== "Fixed" && !pools.some((g) => b.parent === g.id),
+  );
+  const soloPlan = solo.reduce((n, b) => n + (b.plan || 0), 0);
+  let allocated = soloPlan + pools.reduce((n, g) => n + g.plan, 0);
+  const rest = pools.find((g) => g.rule === "rest");
+  if (rest) {
+    rest.plan = Math.max(0, total - fixed.plan - allocated);
+    allocated += rest.plan;
+    rest.used +=
+      loose +
+      solo.reduce((n, b) => n + Math.max(0, b.actual - (b.plan || 0)), 0) +
+      pools
+        .filter((g) => g !== rest)
+        .reduce((n, g) => n + Math.max(0, g.used - g.plan), 0) +
+      fixed.used +
+      pending -
+      fixed.plan;
+  }
+  flex.plan = allocated;
+  flex.left = allocated - flex.used;
   return {
+    pools,
+    available,
+    pending,
     rows,
     total,
+    received: (m.actual ?? 0) + m.other,
     out,
     saved,
     spent: out - saved,
     left: total - out,
-    unalloc: total - rows.reduce((t, r) => t + (r.plan || 0), 0),
+    unalloc: total - fixed.plan - allocated,
     loose,
-    fixed: group("Fixed"),
-    flex: group("Flexible"),
+    fixed,
+    flex,
   };
 }
 function fromV1(d) {

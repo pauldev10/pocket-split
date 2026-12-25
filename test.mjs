@@ -70,3 +70,43 @@ assert.equal(income(c), 1000100);
 assert.equal(budget(m, { ...m.buckets[1], archived: true }), null);
 console.log("ok");
 assert.equal(budget(m, b("example", "none", 0)), null);
+
+const plan = {
+  ...m,
+  max: 1000000,
+  buckets: [
+    b("bill", "fixed", 400000, "Spending", "Fixed"),
+    { ...b("meals", "fixed", 50000), parent: "spending" },
+    { ...b("other", "none", 0), parent: "spending" },
+    { ...b("loan", "pct", 15), parent: "debt" },
+  ],
+  groups: [
+    { id: "spending", rule: "rest" },
+    { id: "debt", rule: "targets" },
+  ],
+};
+const out = (bucket, amount) => ({ dir: "out", ym: plan.ym, bucket, amount });
+const usage = [out("meals", 70000), out("other", 110000)];
+assert.equal(summary(plan, usage).pools[0].plan, 450000);
+assert.equal(summary(plan, usage).pools[0].used, 180000);
+assert.equal(summary(plan, usage).available, 420000);
+assert.equal(summary(plan, [...usage, out("bill", 400000)]).available, 420000);
+assert.equal(
+  summary(plan, [...usage, out("bill", 410000)]).pools[0].used,
+  190000,
+);
+assert.equal(summary(plan, [out("loan", 160000)]).pools[0].used, 10000);
+assert.equal(summary(plan, [out(null, 10000)]).pools[0].used, 10000);
+
+const sample = { ...m, includeOther: true, ym: "2027-01" };
+const payment = { ym: sample.ym, dir: "out", bucket: "dues", amount: 100000, shortcut: true };
+const ledger = { months: [sample], entries: [payment] };
+syncIncome(ledger);
+assert.equal(summary(sample, ledger.entries).received, 0);
+ledger.entries.push({ym:sample.ym, dir:"in", field:"other", amount:50000});
+syncIncome(ledger);
+const revised = summary(sample, ledger.entries);
+assert.equal(revised.received, 50000);
+assert.equal(revised.rows[0].plan, 105000);
+assert.equal(revised.rows[0].actual, 100000);
+assert.equal(revised.pending, 315000);

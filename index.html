@@ -1216,6 +1216,171 @@
 dialog > button.removeBucket{display:block;width:100%;margin-top:12px}
 button.removeBucket.confirmRemove{background:#a63627;color:white;margin-bottom:10px}
 dialog h2{overflow-wrap:anywhere}
+.banks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.banks button{display:flex;align-items:center;justify-content:space-between;padding:9px;gap:3px;flex-wrap:wrap;font-size:12px;overflow-wrap:anywhere}
+.banks b{font-size:14px}
+.pool{width:100%;display:block;text-align:left;margin:14px 0 8px;background:#e3efe8;border:0;padding:14px;font-size:15px;overflow-wrap:anywhere}
+.pool .track{background:#fff;margin:9px 0}
+.pool small,.glance small{font-size:11px}
+.pool.exceeded{background:#f9e8df}
+.pool.exceeded i{background:#ae5336}
+.addRow{display:flex;gap:8px;margin:12px 0}
+.addRow button{flex:1;justify-content:center;margin:0}
+.tick{display:flex;align-items:center;gap:8px}
+.tick input{width:20px;min-height:20px}
+.balance small{display:block;color:#cbe4da;font-size:12px;margin:6px 0 10px}
+#t{font-size:12px;gap:5px}
+#t button{padding:5px;font-size:13px}
+dialog .manage{width:100%;margin-top:6px;overflow-wrap:anywhere}
+#paid{margin-top:12px}
+.glances+details{margin-top:7px}
+.dashboard{--soft:#62746c;--rule:1px solid var(--line)}
+.dashboard header{margin:4px 0 12px}
+.dashboard .hero{padding:16px;border-radius:20px}
+.dashboard .balance{width:100%;font-size:14px;overflow-wrap:anywhere}
+.dashboard .balance strong{font-size:34px;line-height:1.25;letter-spacing:-1px;margin:3px 0}
+.dashboard .stats{margin:10px 0 15px;gap:8px;font-size:12px}
+.dashboard .stats b{font-size:15px;margin-top:2px}
+.dashboard .actions button{min-height:44px}
+.dashTitle,.poolLine,.paidList summary,.paidList summary span,.billCard span{display:flex;align-items:center;gap:6px}
+.dashTitle,.poolLine{justify-content:space-between;flex-wrap:wrap}
+.dashTitle,.dashboard .heading{margin:20px 0 9px}
+.dashTitle h2,.dashboard .heading h2{font-size:18px;margin:0;letter-spacing:-.45px;font-weight:650}
+.dashTitle button,.poolEdit,.dashboard .heading button{min-height:30px;padding:0 3px;border:0;color:var(--in);font-size:13px;background:transparent}
+.dashTitle small,.paidList small,.miniBucket small,.billCard small,.dashPool summary small{font-size:11px;color:var(--soft)}
+.billGrid,.miniGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.billCard,.miniBucket,.dashboard .banks button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:3px;overflow-wrap:anywhere;padding:11px 12px;font-size:13px;border-radius:16px;background:white;border:var(--rule)}
+.billCard span{font-weight:600;width:100%}
+.billCard svg,.paidList svg{width:17px;height:17px;flex:none;color:var(--in)}
+.billCard b{font-size:17px}
+.billCard.settled{background:#f3f8f4}
+.dashboard details{padding:0;margin:0;overflow:hidden}
+.dashboard .paidList{margin-top:10px;background:#e7f1ea;border:none}
+.paidList summary{padding:0 11px;font-size:13px}
+.paidList summary small{margin-left:auto}
+.paidList .billGrid{padding:0 9px 9px}
+.dashboard .dashPool{border-radius:16px;background:#fff;margin:8px 0;border:var(--rule);overflow-wrap:anywhere}
+.dashboard .dashPool>summary{display:block;padding:13px 33px 12px 13px;position:relative;font-size:15px;line-height:1.35}
+.dashPool>summary>svg{position:absolute;right:9px;top:14px;height:16px;width:16px}
+.poolLine b:last-child{color:var(--in);font-size:14px}
+.dashPool .track{height:5px;margin:9px 0 5px}
+.dashPool .track i{background:#359672}
+.overPool .track i{background:#b7412e}
+.overPool .poolLine b:last-child{color:#a93422}
+.dashboard .miniGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0 9px}
+.dashboard .miniBucket,.dashboard .moreButton{background:#f2f6f3;border:0;padding:8px;min-height:76px;border-radius:11px;font-size:12px}
+.dashboard .miniBucket b{font-size:15px}
+.dashboard .miniBucket small.above{color:#975600}
+.dashboard .moreGrid:not(.showAll) .miniBucket:nth-child(n+6){display:none}
+.dashboard .moreButton{color:var(--in);background:#e3f0e7;font-size:13px}
+.poolEdit{display:block;margin:5px auto;min-height:35px;font-size:12px}
+.solo{background:white;padding:10px 0;border-radius:16px}
+.solo>b{display:block;margin:0 11px 10px}
+.dashboard .banks{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity}
+.dashboard .banks button{flex:0 0 max(76px,calc((100% - 18px)/4));gap:5px;scroll-snap-align:start;padding:11px 7px;font-size:12px;border-radius:13px}
+.dashboard .banks b{font-size:13px}
+@media(max-width:360px){.dashboard .hero{padding:12px}.dashboard .stats b{font-size:13px}.billCard{padding:8px}.dashboard .miniBucket{font-size:11px;padding:6px}.dashTitle h2{font-size:16px}.dashboard .dashPool>summary{font-size:14px}.poolLine b:last-child{font-size:12px}}
+.dashboard header{padding:2px 0}
+.dashboard .paidList summary{min-height:46px;flex-wrap:wrap;gap:5px}
+.dashboard .paidList summary>svg{margin-left:0}
+.dashboard .paidList summary>span svg{margin:0;transform:none}
+.dashboard .poolEdit{min-height:40px}
+.dashboard .balance strong{font-variant-numeric:tabular-nums}
+@media(max-height:735px){
+ .dashboard header{margin:0 0 8px;padding:0}
+ .dashboard .hero{padding:12px}
+ .dashboard .balance strong{font-size:30px;margin:0}
+ .dashboard .stats{margin:6px 0 10px}
+ .dashboard .dashTitle{margin:12px 0 6px}
+ .dashboard .billCard{padding:8px 10px;gap:1px}
+ .dashboard .billGrid{gap:6px}
+ .dashboard .dashPool>summary{padding-top:9px;padding-bottom:8px}
+}
+@media(max-height:610px){
+ .dashboard .billCard{padding:7px 8px}
+ .dashboard .billCard small,.dashboard .billCard svg{display:none}
+ .dashboard .billCard span{font-size:12px}
+ .dashboard .dashTitle{margin:8px 0 5px}
+ .dashboard .hero{padding:10px}
+ .dashboard .dashPool>summary{padding-top:7px;padding-bottom:6px}
+}
+body.settingUp{padding-bottom:calc(16px + var(--bottom))}
+.settingUp nav{display:none}
+#welcome{padding:0 4px 12px;display:flex;flex-direction:column;gap:0}
+#welcome header{padding:4px 0 12px}
+#welcome header button,#welcome .skipStep,#welcome .addSetup,#welcome .setupBox button{padding:0 3px;background:none;border:0;color:var(--in);font-weight:600;font-size:14px}
+#welcome .setupProgress{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.setupProgress i{height:5px;background:#dce6de;border-radius:6px}
+.setupProgress .filled{background:#22745b}
+.setupMeta{color:#386752;font-size:13px;font-weight:600;margin:17px 0 12px}
+.walletArt{width:clamp(120px,24vh,180px);align-self:center;margin:2vh 0 3vh}
+#welcome h1{font-size:clamp(25px,7.4vw,32px);font-weight:670;line-height:1.17;letter-spacing:-.9px;text-wrap:balance}
+#welcome p{margin:10px 0 18px;color:var(--mute);font-size:15px;line-height:1.5}
+#welcome label{display:block;margin:10px 0 0;font-size:13px;font-weight:550}
+#welcome input,#welcome select{display:block;width:100%;margin-top:5px;font-weight:450;min-width:0}
+#welcome .setupAmount{display:flex;align-items:center;gap:10px;background:white;border:1px solid var(--line);border-radius:18px;padding:12px 16px;margin:4px 0 10px;font-size:30px;color:var(--in)}
+#welcome .setupAmount:focus-within{outline:2px solid var(--in)}
+#welcome #monthlyPay{font-size:32px!important;padding:0;outline:none;border:0;margin:0;font-weight:650;min-width:0}
+#welcome .setupBox{background:white;padding:8px 16px 18px;border-radius:18px;border:1px solid var(--line);margin-bottom:8px}
+#welcome .setupBox button{width:44px}
+#welcome .setupBox label:first-of-type{margin-top:1px}
+#welcome .setupBox b{font-size:15px}
+#welcome .setupFoot{display:flex;gap:10px;margin:18px 0 4px}
+#welcome .setupFoot button{min-height:50px;font-size:16px;font-weight:650}
+#welcome .setupFoot button[type=button]{padding:0 22px}
+#welcome .localOnly{text-align:center;font-size:12px;margin:4px 0 12px}
+#welcome #remaining{font-size:14px;font-weight:600;background:#e2eee5;color:#245642;padding:12px 16px;border-radius:14px;margin:0 0 12px}
+#welcome #setupError{color:var(--co);font-size:14px}
+@media(max-height:680px){.walletArt{width:94px;margin:0 auto 14px}#welcome .setupMeta{margin:9px 0}#welcome .setupFoot{margin-top:10px}}
+
+#welcome .stepBadge{width:43px;height:43px;border-radius:14px;display:grid;place-items:center;color:#155945;background:#e0efdf;margin:4px 0 14px}
+#welcome .fieldHelp{margin:7px 0 0;font-size:12px;line-height:1.45}
+#welcome #remaining{overflow-wrap:anywhere}
+#welcome #remaining.limitWarn{background:#fff1dc;color:#874b12}
+#welcome .setupBox label{margin-top:14px}
+#welcome .setupBox label:first-of-type{margin-top:3px}
+#welcome .setupBox b{color:var(--in)}
+#welcome h1{line-height:1.15}
+#welcome .localOnly{font-size:12px;text-wrap:balance}
+@media(max-height:740px){#welcome .stepBadge{display:none}}
+
+#welcome .accountLine,#welcome .salaryChoice,.bankActions{display:flex;align-items:center;gap:8px}
+#welcome .salaryChoice,#welcome .accountLine{border:1px solid var(--line);background:white;border-radius:16px;padding:12px 16px;justify-content:space-between;margin-bottom:8px;text-align:left;overflow-wrap:anywhere}
+#welcome .accountLine button{background:none;border:0;text-align:left;min-width:0;overflow-wrap:anywhere;padding:0}
+#welcome .accountLine button:first-child{flex:1}
+#welcome .accountLine button:last-child{width:40px;text-align:right}
+#welcome .another{font-weight:650;margin:14px 0 10px}
+#welcome .bankActions button{flex:1;min-height:48px;padding:5px;font-size:14px}
+#welcome .bankActions svg{width:16px}
+#welcome .salaryChoice svg{color:var(--in);flex:none}
+#welcome .salaryChoice span{min-width:0}
+#welcome .setupBox:has([data-account]){padding-top:14px}
+
+    #t {
+      width:fit-content;
+      max-width:min(420px, calc(100% - 2 * var(--edge) - 2 * var(--side)));
+      inset-inline:0;
+      margin-inline:auto;
+      border:0;
+      border-radius:24px;
+      padding:0 8px 0 16px;
+      color:white;
+      background:#153f35;
+      box-shadow:0 4px 14px #12382a24;
+      justify-content:flex-start;
+      gap:0;
+      font-size:14px;
+      pointer-events:auto;
+      z-index:12;
+    }
+    #t>span{display:flex;align-items:baseline;white-space:nowrap;overflow:hidden;font-weight:600;padding-right:10px}
+    #t small{display:inline;white-space:pre;color:#d4e5dc;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+    #t button{flex:none;background:none;border:0;border-radius:0;color:white;min-height:44px;padding:0 10px;font-size:13px;font-weight:650}
+    #t button:last-child{color:#d4f5a9}
+    #t button+button{position:relative}
+    #t button+button:before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:1px;background:#ffffff45}
+    #t button:active{opacity:.7}
+    @media(max-width:355px){#t{padding-left:12px;font-size:13px}#t button{padding:0 7px}#t>span{padding-right:5px}}
 </style>
   <main id="v"></main>
   <div id="t" role="status" class="c r" hidden></div>

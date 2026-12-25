@@ -29,7 +29,7 @@ jobs:
           mkdir _site
           cp index.html app.js calc.js sw.js manifest.webmanifest manrope.woff2 icon.png FONT-LICENSE.txt _site/
           sed -i "s/^const buildCommit = \"LOCAL_BUILD\";/const buildCommit = \"$GITHUB_SHA\";/" _site/app.js
-          sed -i "s/2027.13-LOCAL_BUILD/$GITHUB_SHA/" _site/sw.js
+          sed -i "s/2027.21-LOCAL_BUILD/$GITHUB_SHA/" _site/sw.js
           grep -Fq "$GITHUB_SHA" _site/app.js
           grep -Fq "$GITHUB_SHA" _site/sw.js
       - uses: actions/configure-pages@v5
